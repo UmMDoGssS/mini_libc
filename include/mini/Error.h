@@ -137,11 +137,7 @@ void Mini__Panic_(const char *location, Mini__USize length);
         const Mini__Res(T, E) *self,                                                          \
         T val                                                                                 \
     ) {                                                                                       \
-        if (Mini__ConcatMacro(Mini__ResMth(T, E), __IsErr_)(self)) {                          \
-            return val;                                                                       \
-        }                                                                                     \
-                                                                                              \
-        return self->ok_;                                                                     \
+        return Mini__ConcatMacro(Mini__ResMth(T, E), __IsOk_)(self) ? self->ok_ : val;        \
     }                                                                                         \
                                                                                               \
     [[maybe_unused]] static const struct {                                                    \
