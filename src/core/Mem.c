@@ -125,20 +125,6 @@ MemAllocRes MemAlloc(USize len) {
     return ResMethods(MemPtr, MemAllocError).MakeOk(header + 1);
 }
 
-void MemFree(Any *ptr) {
-    if (!ptr) {
-        return;
-    }
-
-    AllocatedMemHeader *header = (AllocatedMemHeader *) ptr - 1;
-    USize mapped_len = header->mapped_len;
-    I32 status = SysMunmap(header, mapped_len);
-
-    if (status != 0) {
-        Panic();
-    }
-}
-
 MemAllocRes MemAllocZeroed(USize count, USize item_size) {
     if (count == 0 || item_size == 0) {
         return ResMethods(MemPtr, MemAllocError).MakeOk(nullptr);
@@ -182,4 +168,74 @@ MemAllocRes MemAllocFilled(USize count, USize item_size, const Any *src) {
     }
 
     return alloc_res;
+}
+
+MemAllocRes MemRealloc(Any *ptr, USize len) {
+    if (len == 0) {
+        MemFree(ptr);
+        return ResMethods(MemPtr, MemAllocError).MakeOk(nullptr);
+    }
+
+    if (!ptr) {
+        return MemAlloc(len);
+    }
+
+    AllocatedMemHeader *header = (AllocatedMemHeader *) ptr - 1;
+    USize old_len = header->mapped_len - sizeof(AllocatedMemHeader);
+
+    if (len == old_len) {
+        return ResMethods(MemPtr, MemAllocError).MakeOk(ptr);
+    }
+
+    if (len < old_len) {
+        // The starting index of Munmap must be page aligned
+        const USize PageSize = 4096;
+        const USize new_mapped_len = sizeof(AllocatedMemHeader) + len;
+        const USize kept_len = (new_mapped_len + PageSize - 1) / PageSize * PageSize;
+
+        if (kept_len < header->mapped_len) {
+            MemFreeWithLen((Byte *) header + kept_len, header->mapped_len - kept_len);
+        }
+
+        header->mapped_len = new_mapped_len;
+        return ResMethods(MemPtr, MemAllocError).MakeOk(ptr);
+    }
+
+    MemAllocRes alloc_res = MemAlloc(len);
+
+    if (ResMethods(MemPtr, MemAllocError).IsErr(&alloc_res)) {
+        return alloc_res;
+    }
+
+    Byte *new_ptr = ResMethods(MemPtr, MemAllocError).Unwrap(&alloc_res);
+    MemCopy(new_ptr, ptr, old_len);
+    MemFree(ptr);
+
+    return ResMethods(MemPtr, MemAllocError).MakeOk(new_ptr);
+}
+
+void MemFreeWithLen(Any *ptr, USize len) {
+    if (len == 0) {
+        return;
+    }
+
+    I32 status = SysMunmap(ptr, len);
+
+    if (status != 0) {
+        Panic();
+    }
+}
+
+void MemFree(Any *ptr) {
+    if (!ptr) {
+        return;
+    }
+
+    AllocatedMemHeader *header = (AllocatedMemHeader *) ptr - 1;
+    USize mapped_len = header->mapped_len;
+    I32 status = SysMunmap(header, mapped_len);
+
+    if (status != 0) {
+        Panic();
+    }
 }

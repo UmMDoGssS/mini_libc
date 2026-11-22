@@ -227,6 +227,117 @@ static bool CheckMemAllocFilled(void) {
     return independent;
 }
 
+static MemPtr GetAlignedAlloc(const MemAllocRes *res) {
+    const MemPtr *ptr = ResMethods(MemPtr, MemAllocError).GetOk(res);
+    if (ptr == nullptr || (UPtr) *ptr % AllocAlignment != 0) {
+        return nullptr;
+    }
+    return *ptr;
+}
+
+static bool CheckMemReallocNullAndZero(void) {
+    if (!IsEmptyAlloc(MemRealloc(nullptr, 0))) {
+        return false;
+    }
+
+    const USize len = PageSize + 1;
+    const MemAllocRes res = MemRealloc(nullptr, len);
+    MemPtr ptr = GetAlignedAlloc(&res);
+    if (ptr == nullptr) {
+        return false;
+    }
+
+    volatile Byte *bytes = ptr;
+    bytes[0] = 31;
+    bytes[len - 1] = 79;
+    if (bytes[0] != 31 || bytes[len - 1] != 79) {
+        return false;
+    }
+
+    const UPtr address = (UPtr) ptr;
+    return IsEmptyAlloc(MemRealloc(ptr, 0)) && IsUnmapped(address) && IsUnmapped(address + len - 1);
+}
+
+static bool HasReallocPattern(const volatile Byte *bytes, USize len) {
+    for (USize index = 0; index < len; ++index) {
+        if (bytes[index] != (Byte) (1 + index % 251)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool CheckMemReallocGrowAndShrink(void) {
+    const USize old_len = PageSize + 17;
+    const USize grown_len = 2 * PageSize + 1;
+    const USize shrunk_len = PageSize + 1;
+    const MemAllocRes original = MemAlloc(old_len);
+    MemPtr old_ptr = GetAlignedAlloc(&original);
+    if (old_ptr == nullptr) {
+        return false;
+    }
+
+    volatile Byte *old_bytes = old_ptr;
+    for (USize index = 0; index < old_len; ++index) {
+        old_bytes[index] = (Byte) (1 + index % 251);
+    }
+
+    const UPtr old_address = (UPtr) old_ptr;
+    const MemAllocRes grown = MemRealloc(old_ptr, grown_len);
+    MemPtr grown_ptr = GetAlignedAlloc(&grown);
+    if (grown_ptr == nullptr || !HasReallocPattern(grown_ptr, old_len)) {
+        return false;
+    }
+
+    const UPtr grown_address = (UPtr) grown_ptr;
+    if (grown_address != old_address &&
+        (!IsUnmapped(old_address) || !IsUnmapped(old_address + old_len - 1))) {
+        return false;
+    }
+    volatile Byte *grown_bytes = grown_ptr;
+    grown_bytes[grown_len - 1] = 0xba;
+    if (grown_bytes[grown_len - 1] != 0xba) {
+        return false;
+    }
+
+    const MemAllocRes shrunk = MemRealloc(grown_ptr, shrunk_len);
+    MemPtr shrunk_ptr = GetAlignedAlloc(&shrunk);
+    if (shrunk_ptr == nullptr || !HasReallocPattern(shrunk_ptr, shrunk_len)) {
+        return false;
+    }
+    if ((UPtr) shrunk_ptr != grown_address &&
+        (!IsUnmapped(grown_address) || !IsUnmapped(grown_address + grown_len - 1))) {
+        return false;
+    }
+
+    MemFree(shrunk_ptr);
+    return true;
+}
+
+static bool CheckMemReallocErrors(void) {
+    const MemAllocRes original = MemAlloc(1);
+    MemPtr ptr = GetAlignedAlloc(&original);
+    if (ptr == nullptr) {
+        return false;
+    }
+
+    volatile Byte *bytes = ptr;
+    bytes[0] = 17;
+    if (!HasAllocError(MemRealloc(ptr, __SIZE_MAX__), MemAllocError__SizeOverflow) ||
+        bytes[0] != 17) {
+        return false;
+    }
+    if (!HasAllocError(MemRealloc(ptr, (USize) 1 << 60), MemAllocError__MapFailed) ||
+        bytes[0] != 17) {
+        return false;
+    }
+
+    bytes[0] = 39;
+    const bool writable = bytes[0] == 39;
+    MemFree(ptr);
+    return writable;
+}
+
 int Main(void) {
     if (!CheckMemset()) {
         return 1;
@@ -279,6 +390,15 @@ int Main(void) {
     }
     if (!CheckMemAllocFilled()) {
         return 17;
+    }
+    if (!CheckMemReallocNullAndZero()) {
+        return 18;
+    }
+    if (!CheckMemReallocGrowAndShrink()) {
+        return 19;
+    }
+    if (!CheckMemReallocErrors()) {
+        return 20;
     }
 
     return 0;

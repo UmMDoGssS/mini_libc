@@ -112,7 +112,34 @@ Mini__MemAllocRes Mini__MemAllocFilled(
 );
 
 /**
- * @brief Releases memory allocated by Mini__MemAlloc, Mini__MemAllocZeroed, or Mini__MemAllocFilled.
+ * @brief Changes the size of an allocation and preserves its byte prefix.
+ * @param ptr The original pointer to a live allocation, or null to allocate a new block.
+ * @param len New size in bytes.
+ * @return An owned, 16-byte-aligned pointer on nonzero success or a Mini__MemAllocError on
+ *         failure. A zero-byte request releases @p ptr and succeeds with a null pointer.
+ *
+ * A null @p ptr behaves like Mini__MemAlloc. For a live allocation, the number of bytes
+ * preserved is the smaller of the old and new lengths. Added bytes have unspecified contents.
+ *
+ * On success, use the returned pointer and discard previous pointers into the allocation.
+ * The returned address may be unchanged. Release a non-null result with Mini__MemFree.
+ * On failure, the original allocation remains valid and its contents are unchanged.
+ */
+[[nodiscard]]
+Mini__MemAllocRes Mini__MemRealloc(Mini__Any *ptr, Mini__USize len);
+
+/**
+ * @brief Releases an allocation with a given length.
+ * @param ptr The original pointer to a live allocation, or null to do nothing.
+ * @param len The ammount of memory, in bytes, to be freed.
+ *
+ * The pointer and any pointers into the allocation become invalid after release.
+ * If the OS fails to unmap the allocation, this function panics.
+ */
+void Mini__MemFreeWithLen(Mini__Any *ptr, Mini__USize len);
+
+/**
+ * @brief Releases an allocation from the memory API.
  * @param ptr The original pointer to a live allocation, or null to do nothing.
  *
  * The pointer and any pointers into the allocation become invalid after release.
