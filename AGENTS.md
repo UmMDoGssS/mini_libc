@@ -38,6 +38,9 @@ mini_libc is a learning project for understanding how a C runtime and library wo
 - Use clang-format 23.1.6 with the root `.clang-format` for C sources and headers.
 - Aim for 80 columns and keep lines at or below 100 columns. Check widths during review, since clang-format can leave some lines over its configured limit.
 - From the repository root, format the tracked C files and headers with `git ls-files -z -- '*.c' '*.h' | xargs -0 clang-format -i`.
+- After each refactor, check multiline `#define` directives and manually align their continuation
+  backslashes within each macro. Adjust the spaces before each backslash and keep it at or
+  below column 100. The root configuration uses `SkipMacroDefinitionBody: true`.
 
 ## Working with the maintainer
 
