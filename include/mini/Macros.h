@@ -1,5 +1,5 @@
 /** @file
- * @brief Preprocessing helpers and tagged union declarations.
+ * @brief Preprocessing helpers for tagged unions and method tables.
  */
 
 #ifndef Mini__MacrosH_
@@ -31,14 +31,14 @@
  */
 #define Mini__UnwrapMacro(...) __VA_ARGS__
 
-#define Mini__MangleTagName_(Name, Tag) \
-    Mini__ConcatMacro(Name, Mini__ConcatMacro(__, Mini__ConcatMacro(Tag, _)))
+#define Mini__MangleName_(Prefix, Name) \
+    Mini__ConcatMacro(Prefix, Mini__ConcatMacro(__, Mini__ConcatMacro(Name, _)))
 
 #define Mini__MangleVarName_(Var) Mini__ConcatMacro(Var, _)
 
 #define Mini__GetTag_(Type, Tag, Var) Tag
 
-#define Mini__MakeTagField_(Name, Tuple) Mini__MangleTagName_(Name, Mini__GetTag_ Tuple),
+#define Mini__MakeTagField_(Name, Tuple) Mini__MangleName_(Name, Mini__GetTag_ Tuple),
 
 #define Mini__MakeVarField_(Name, Tuple) Mini__MakeVarFieldImpl_ Tuple
 
@@ -71,11 +71,11 @@
  *
  * @code{.c}
  * #include <mini/Types.h>
- * Mini__DeclareSumType(Value, (Mini__I32, Integer, integer), (Mini__F32, Real, real))
+ * Mini__DefineSumType(Value, (Mini__I32, Integer, integer), (Mini__F32, Real, real))
  * Value value = { .tag_ = Value__Integer_, .integer_ = 42 };
  * @endcode
  */
-#define Mini__DefineSumType(Name, ...)                                       \
+#define Mini__DefineSumType(Name, ...)                                        \
     typedef struct Name {                                                     \
         enum { Mini__ForEach_(Mini__MakeTagField_, Name, __VA_ARGS__) } tag_; \
         union {                                                               \
@@ -83,5 +83,54 @@
             Mini__ForEach_(Mini__MakeVarField_, Name, __VA_ARGS__)            \
         };                                                                    \
     } Name;
+
+#define Mini__MakeMethodFunction_(Table, Tuple) \
+    Mini__ExpandMethodFunction_(Table, Mini__UnwrapMacro Tuple)
+
+#define Mini__ExpandMethodFunction_(...) Mini__MakeMethodFunctionImpl_(__VA_ARGS__)
+
+// The variadic tail preserves commas within the braced function body.
+#define Mini__MakeMethodFunctionImpl_(Table, Attribs, Name, Args, Ret, ...) \
+    static inline Ret Mini__MangleName_(Table, Name) Args __VA_ARGS__
+
+#define Mini__MakeMethodField_(Table, Tuple) Mini__MakeMethodFieldImpl_ Tuple
+
+#define Mini__MakeMethodFieldImpl_(Attribs, Name, Args, Ret, ...) \
+    Mini__UnwrapMacro Attribs Ret (*Name) Args;
+
+#define Mini__GetMethodName_(Attribs, Name, Args, Ret, ...) Name
+
+#define Mini__MakeMethodEntry_(Table, Tuple) \
+    Mini__MakeMethodEntryImpl_(Table, Mini__GetMethodName_ Tuple)
+
+#define Mini__MakeMethodEntryImpl_(Table, Name) .Name = Mini__MangleName_(Table, Name),
+
+/**
+ * @brief Defines static inline functions and a read-only table of pointers to them.
+ * @param Table Identifier for the table, also used as the prefix for function names.
+ *
+ * Invoke at file scope with one or more `(Attribs, Name, Args, Ret, Impl)` tuples and a
+ * trailing semicolon. Wrap field attributes in parentheses, or use `()` for no attributes.
+ * Pass a parenthesized parameter list, using `(void)` for no parameters, and a braced function
+ * body. Use a typedef for return types that need a complex declarator.
+ *
+ * Call methods as `Table.Name(...)`. Inside a body, call earlier methods directly using
+ * their generated names `Table__Name_`.
+ *
+ * @code{.c}
+ * Mini__DefineMethods(CounterMethods,
+ *     (([[nodiscard]]), Add, (int value, int delta), int, {
+ *         return value + delta;
+ *     })
+ * );
+ * @endcode
+ */
+#define Mini__DefineMethods(Table, ...)                            \
+    Mini__ForEach_(Mini__MakeMethodFunction_, Table, __VA_ARGS__)  \
+    [[maybe_unused]] static const struct {                         \
+        Mini__ForEach_(Mini__MakeMethodField_, Table, __VA_ARGS__) \
+    } Table = {                                                    \
+        Mini__ForEach_(Mini__MakeMethodEntry_, Table, __VA_ARGS__) \
+    }
 
 #endif // Mini__MacrosH_

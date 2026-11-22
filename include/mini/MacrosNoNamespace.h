@@ -1,5 +1,5 @@
 /** @file
- * @brief Short aliases for macro helpers and tagged unions.
+ * @brief Short aliases for macro helpers, tagged unions, and method tables.
  *
  * Include this header to use the short names from `Macros.h`.
  */
@@ -16,7 +16,9 @@
 /** @copydoc Mini__UnwrapMacro */
 #define UnwrapMacro Mini__UnwrapMacro
 
-/** @copydoc Mini__DeclareSumType */
-#define DefineSumType Mini__DeclareSumType
+/** @copydoc Mini__DefineSumType */
+#define DefineSumType Mini__DefineSumType
+/** @copydoc Mini__DefineMethods */
+#define DefineMethods Mini__DefineMethods
 
 #endif // Mini__MacrosNoNamespaceH_
