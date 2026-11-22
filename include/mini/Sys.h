@@ -303,7 +303,7 @@ typedef enum {
 /**
  * @brief Maps file-backed or anonymous memory into the process address space.
  * @param address Address hint, or null for a kernel-selected address.
- * @param length Nonzero mapping length in bytes.
+ * @param len Nonzero mapping length in bytes.
  * @param protection Access protections from Mini__MmapProt.
  * @param flags Mini__MmapFlag__Shared or Mini__MmapFlag__Private, optionally combined with
  *              Mini__MmapFlag__Anonymous.
@@ -315,7 +315,7 @@ typedef enum {
 [[nodiscard]]
 Mini__IPtr Mini__SysMmap(
     Mini__Any *address,
-    Mini__USize length,
+    Mini__USize len,
     Mini__I32 protection,
     Mini__I32 flags,
     Mini__I32 fd,
@@ -325,10 +325,10 @@ Mini__IPtr Mini__SysMmap(
 /**
  * @brief Unmaps the pages covered by an address range.
  * @param address Page-aligned start of the range.
- * @param length Nonzero length in bytes. Every page intersecting the range is unmapped.
+ * @param len Nonzero length in bytes. Every page intersecting the range is unmapped.
  * @return Zero on success or a negative Linux error number.
  */
 [[nodiscard]]
-Mini__I32 Mini__SysMunmap(Mini__Any *address, Mini__USize length);
+Mini__I32 Mini__SysMunmap(Mini__Any *address, Mini__USize len);
 
 #endif // Mini__SysH_

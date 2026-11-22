@@ -5,54 +5,54 @@
 
 // Memory entry points for the freestanding Clang runtime.
 
-Any *memcpy(Any *restrict destination, const Any *restrict source, USize length) {
-    Byte *destination_bytes = destination;
-    const Byte *source_bytes = source;
+Any *memcpy(Any *restrict dst, const Any *restrict src, USize len) {
+    Byte *dst_bytes = dst;
+    const Byte *src_bytes = src;
 
-    for (USize index = 0; index < length; ++index) {
-        destination_bytes[index] = source_bytes[index];
+    for (USize index = 0; index < len; ++index) {
+        dst_bytes[index] = src_bytes[index];
     }
 
-    return destination;
+    return dst;
 }
 
-Any *memset(Any *destination, int value, USize length) {
-    Byte *destination_bytes = destination;
-    const Byte fill = (Byte) value;
+Any *memset(Any *dst, int val, USize len) {
+    Byte *dst_bytes = dst;
+    const Byte fill = (Byte) val;
 
-    for (USize index = 0; index < length; ++index) {
-        destination_bytes[index] = fill;
+    for (USize index = 0; index < len; ++index) {
+        dst_bytes[index] = fill;
     }
 
-    return destination;
+    return dst;
 }
 
-Any *memmove(Any *destination, const Any *source, USize length) {
-    Byte *destination_bytes = destination;
-    const Byte *source_bytes = source;
+Any *memmove(Any *dst, const Any *src, USize len) {
+    Byte *dst_bytes = dst;
+    const Byte *src_bytes = src;
 
     // Order addresses as integers, including when the buffers are in separate objects.
-    const UPtr destination_address = (UPtr) destination;
-    const UPtr source_address = (UPtr) source;
+    const UPtr dst_address = (UPtr) dst;
+    const UPtr src_address = (UPtr) src;
 
-    if (destination_address < source_address) {
-        for (USize index = 0; index < length; ++index) {
-            destination_bytes[index] = source_bytes[index];
+    if (dst_address < src_address) {
+        for (USize index = 0; index < len; ++index) {
+            dst_bytes[index] = src_bytes[index];
         }
-    } else if (destination_address > source_address) {
-        for (USize index = length; index != 0; --index) {
-            destination_bytes[index - 1] = source_bytes[index - 1];
+    } else if (dst_address > src_address) {
+        for (USize index = len; index != 0; --index) {
+            dst_bytes[index - 1] = src_bytes[index - 1];
         }
     }
 
-    return destination;
+    return dst;
 }
 
-int memcmp(const Any *left, const Any *right, USize length) {
+int memcmp(const Any *left, const Any *right, USize len) {
     const Byte *left_bytes = left;
     const Byte *right_bytes = right;
 
-    for (USize index = 0; index < length; ++index) {
+    for (USize index = 0; index < len; ++index) {
         if (left_bytes[index] != right_bytes[index]) {
             return left_bytes[index] - right_bytes[index];
         }
@@ -61,30 +61,30 @@ int memcmp(const Any *left, const Any *right, USize length) {
     return 0;
 }
 
-void MemCopy(Any *restrict destination, const Any *restrict source, USize length) {
-    if (length != 0) {
-        memcpy(destination, source, length);
+void MemCopy(Any *restrict dst, const Any *restrict src, USize len) {
+    if (len != 0) {
+        memcpy(dst, src, len);
     }
 }
 
-void MemMove(Any *destination, const Any *source, USize length) {
-    if (length != 0) {
-        memmove(destination, source, length);
+void MemMove(Any *dst, const Any *src, USize len) {
+    if (len != 0) {
+        memmove(dst, src, len);
     }
 }
 
-void MemFill(Any *destination, Byte value, USize length) {
-    if (length != 0) {
-        memset(destination, value, length);
+void MemFill(Any *dst, Byte val, USize len) {
+    if (len != 0) {
+        memset(dst, val, len);
     }
 }
 
-MemOrder MemComp(const Any *left, const Any *right, USize length) {
-    if (length == 0) {
+MemOrder MemComp(const Any *left, const Any *right, USize len) {
+    if (len == 0) {
         return MemOrder__Equal;
     }
 
-    const int order = memcmp(left, right, length);
+    const int order = memcmp(left, right, len);
     if (order < 0) {
         return MemOrder__Less;
     }
@@ -92,51 +92,51 @@ MemOrder MemComp(const Any *left, const Any *right, USize length) {
 }
 
 typedef struct AllocatedMemHeader {
-    alignas(__BIGGEST_ALIGNMENT__) USize length;
+    alignas(__BIGGEST_ALIGNMENT__) USize mapped_len;
 } AllocatedMemHeader;
 
 #define IsMmapErr(x) ((UPtr)(x) >= (UPtr)-4095)
 
-MemAllocRes MemAlloc(USize length) {
-    if (length == 0) {
-        return ResMth(MemPtr, MemAllocError).MakeOk(nullptr);
+MemAllocRes MemAlloc(USize len) {
+    if (len == 0) {
+        return ResMethods(MemPtr, MemAllocError).MakeOk(nullptr);
     }
 
-    if (length > __SIZE_MAX__ - sizeof(AllocatedMemHeader)) {
-        return ResMth(MemPtr, MemAllocError).MakeErr(MemAllocError__SizeOverflow);
+    if (len > __SIZE_MAX__ - sizeof(AllocatedMemHeader)) {
+        return ResMethods(MemPtr, MemAllocError).MakeErr(MemAllocError__SizeOverflow);
     }
 
-    USize total_length = length + sizeof(AllocatedMemHeader);
+    USize mapped_len = len + sizeof(AllocatedMemHeader);
 
-    IPtr pointer = SysMmap(
+    IPtr mapped_address = SysMmap(
         nullptr,
-        total_length,
+        mapped_len,
         MmapProt__Read | MmapProt__Write,
         MmapFlag__Private | MmapFlag__Anonymous,
         -1,
         0
     );
 
-    if (-4095 <= pointer && pointer < 0) {
-        return ResMth(MemPtr, MemAllocError).MakeErr(MemAllocError__MapFailed);
+    if (-4095 <= mapped_address && mapped_address < 0) {
+        return ResMethods(MemPtr, MemAllocError).MakeErr(MemAllocError__MapFailed);
     }
 
-    AllocatedMemHeader *header = (Any *) pointer;
-    header->length = total_length;
+    AllocatedMemHeader *header = (Any *) mapped_address;
+    header->mapped_len = mapped_len;
 
-    return ResMth(MemPtr, MemAllocError).MakeOk(header + 1);
+    return ResMethods(MemPtr, MemAllocError).MakeOk(header + 1);
 }
 
-void MemFree(Any *pointer) {
-    if (!pointer) {
+void MemFree(Any *ptr) {
+    if (!ptr) {
         return;
     }
 
-    AllocatedMemHeader *header = (AllocatedMemHeader *) pointer - 1;
-    USize length = header->length;
-    I32 result = SysMunmap(header, length);
+    AllocatedMemHeader *header = (AllocatedMemHeader *) ptr - 1;
+    USize mapped_len = header->mapped_len;
+    I32 status = SysMunmap(header, mapped_len);
 
-    if (result != 0) {
+    if (status != 0) {
         Panic();
     }
 }

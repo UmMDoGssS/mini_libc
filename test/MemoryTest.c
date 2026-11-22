@@ -3,9 +3,9 @@
 #include "mini/TypesNoNamespace.h"
 #include "platform/linux/x86_64/Syscall.h"
 
-Any *memset(Any *destination, int value, USize length);
-Any *memmove(Any *destination, const Any *source, USize length);
-int memcmp(const Any *left, const Any *right, USize length);
+Any *memset(Any *dst, int val, USize len);
+Any *memmove(Any *dst, const Any *src, USize len);
+int memcmp(const Any *left, const Any *right, USize len);
 
 static bool CheckMemset(void) {
     Byte bytes[] = { 1, 2, 3, 4, 5 };
@@ -37,13 +37,12 @@ static bool CheckMemcmp(void) {
 }
 
 static bool CheckMemCopy(void) {
-    const Byte source[] = { 0, 0x80, 0xff, 0 };
-    Byte destination[] = { 1, 2, 3, 4 };
+    const Byte src[] = { 0, 0x80, 0xff, 0 };
+    Byte dst[] = { 1, 2, 3, 4 };
 
-    MemCopy(destination + 1, source + 1, 2);
+    MemCopy(dst + 1, src + 1, 2);
 
-    return destination[0] == 1 && destination[1] == 0x80 && destination[2] == 0xff &&
-        destination[3] == 4;
+    return dst[0] == 1 && dst[1] == 0x80 && dst[2] == 0xff && dst[3] == 4;
 }
 
 static bool CheckMemMove(void) {
@@ -103,24 +102,24 @@ static bool CheckEmptyRange(void) {
 }
 
 static bool CheckZeroSizeAlloc(void) {
-    const MemAllocRes result = MemAlloc(0);
-    const MemPtr *pointer = ResMth(MemPtr, MemAllocError).GetOk(&result);
+    const MemAllocRes res = MemAlloc(0);
+    const MemPtr *ptr = ResMethods(MemPtr, MemAllocError).GetOk(&res);
 
     MemFree(nullptr);
-    return pointer != nullptr && *pointer == nullptr;
+    return ptr != nullptr && *ptr == nullptr;
 }
 
 static bool CheckMemAllocErrors(void) {
     const MemAllocRes overflow = MemAlloc(__SIZE_MAX__);
-    const MemAllocError *error = ResMth(MemPtr, MemAllocError).GetErr(&overflow);
-    if (error == nullptr || *error != MemAllocError__SizeOverflow) {
+    const MemAllocError *err = ResMethods(MemPtr, MemAllocError).GetErr(&overflow);
+    if (err == nullptr || *err != MemAllocError__SizeOverflow) {
         return false;
     }
 
     // This length fits in USize but exceeds the Linux x86-64 userspace address space.
     const MemAllocRes map_failure = MemAlloc((USize) 1 << 60);
-    error = ResMth(MemPtr, MemAllocError).GetErr(&map_failure);
-    return error != nullptr && *error == MemAllocError__MapFailed;
+    err = ResMethods(MemPtr, MemAllocError).GetErr(&map_failure);
+    return err != nullptr && *err == MemAllocError__MapFailed;
 }
 
 enum { PageSize = 4096, AllocAlignment = 16, OutOfMemory = 12 };
@@ -133,38 +132,38 @@ static bool IsUnmapped(UPtr address) {
 }
 
 static bool CheckMemAlloc(void) {
-    const USize length = PageSize + 1;
+    const USize len = PageSize + 1;
     const MemAllocRes small = MemAlloc(1);
-    const MemAllocRes large = MemAlloc(length);
-    const MemPtr *small_pointer = ResMth(MemPtr, MemAllocError).GetOk(&small);
-    const MemPtr *large_pointer = ResMth(MemPtr, MemAllocError).GetOk(&large);
-    if (small_pointer == nullptr || *small_pointer == nullptr || large_pointer == nullptr ||
-        *large_pointer == nullptr) {
+    const MemAllocRes large = MemAlloc(len);
+    const MemPtr *small_ptr = ResMethods(MemPtr, MemAllocError).GetOk(&small);
+    const MemPtr *large_ptr = ResMethods(MemPtr, MemAllocError).GetOk(&large);
+    if (small_ptr == nullptr || *small_ptr == nullptr || large_ptr == nullptr ||
+        *large_ptr == nullptr) {
         return false;
     }
 
-    const UPtr small_address = (UPtr) *small_pointer;
-    const UPtr large_address = (UPtr) *large_pointer;
+    const UPtr small_address = (UPtr) *small_ptr;
+    const UPtr large_address = (UPtr) *large_ptr;
     if (small_address % AllocAlignment != 0 || large_address % AllocAlignment != 0) {
         return false;
     }
 
-    volatile Byte *small_bytes = *small_pointer;
-    volatile Byte *large_bytes = *large_pointer;
+    volatile Byte *small_bytes = *small_ptr;
+    volatile Byte *large_bytes = *large_ptr;
     small_bytes[0] = 17;
     large_bytes[0] = 39;
-    large_bytes[length - 1] = 73;
-    if (large_bytes[0] != 39 || large_bytes[length - 1] != 73) {
+    large_bytes[len - 1] = 73;
+    if (large_bytes[0] != 39 || large_bytes[len - 1] != 73) {
         return false;
     }
 
-    MemFree(*large_pointer);
-    if (!IsUnmapped(large_address) || !IsUnmapped(large_address + length - 1) ||
+    MemFree(*large_ptr);
+    if (!IsUnmapped(large_address) || !IsUnmapped(large_address + len - 1) ||
         small_bytes[0] != 17) {
         return false;
     }
 
-    MemFree(*small_pointer);
+    MemFree(*small_ptr);
     return IsUnmapped(small_address);
 }
 

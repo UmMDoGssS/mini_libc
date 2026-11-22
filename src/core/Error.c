@@ -4,7 +4,7 @@
 
 static const I32 Stderr = 2;
 
-void Mini__Panic_(const char *location, USize length) {
-    (void) SysWrite(Stderr, location, length);
+void Mini__Panic_(const char *loc, USize len) {
+    (void) SysWrite(Stderr, loc, len);
     SysAbort();
 }

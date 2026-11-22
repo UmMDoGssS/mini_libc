@@ -144,10 +144,10 @@ I32 SysClose(I32 fd) {
     return (I32) Syscall6(SyscallNumber__Close, fd, 0, 0, 0, 0, 0);
 }
 
-IPtr SysMmap(Any *address, USize length, I32 protection, I32 flags, I32 fd, I64 offset) {
-    return Syscall6(SyscallNumber__Mmap, (IPtr) address, length, protection, flags, fd, offset);
+IPtr SysMmap(Any *address, USize len, I32 protection, I32 flags, I32 fd, I64 offset) {
+    return Syscall6(SyscallNumber__Mmap, (IPtr) address, len, protection, flags, fd, offset);
 }
 
-I32 SysMunmap(Any *address, USize length) {
-    return (I32) Syscall6(SyscallNumber__Munmap, (IPtr) address, length, 0, 0, 0, 0);
+I32 SysMunmap(Any *address, USize len) {
+    return (I32) Syscall6(SyscallNumber__Munmap, (IPtr) address, len, 0, 0, 0, 0);
 }

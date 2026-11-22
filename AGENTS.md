@@ -17,6 +17,13 @@ mini_libc is a learning project for understanding how a C runtime and library wo
 - Use PascalCase for functions, types, struct and enum names, enumerators, and compile-time constants. For example, use `Mini__PrintF` and `Mini__StringView`.
 - Use a trailing `_` for implementation details declared or defined in headers under `include/`.
 - Use snake_case for variables and fields. Keep ABI-mandated spellings such as `_start` at the runtime boundary.
+- Use `len`, `cap`, `ptr`, `src`, and `dst` for length, capacity, pointer, source, and destination.
+  Add a role when needed, as in `mapped_len`.
+- Use `Opt` and `Res` for generic option and result types. Use `opt`, `res`, and `err` for option,
+  result, and error values. Use `Err` for the result's error variant and spell out `Error` in
+  named public error types.
+- Use `val`, `loc`, and `pos` when their meaning is clear from context. Prefer a specific name
+  such as `status` or `offset` when it conveys more. Spell out `Method` and `Methods`.
 - Function-pointer fields in read-only, statically initialized structs may use PascalCase.
 - Expose fully qualified names in public headers. Public headers may also offer explicit short aliases such as `#define PrintF Mini__PrintF` inside `<OriginalFileName>NoNamespace.h`.
 

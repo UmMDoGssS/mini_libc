@@ -5,5 +5,5 @@ void MakeOk(TestRes *res) {
     for (Mini__USize index = 0; index < sizeof(payload.bytes); ++index) {
         payload.bytes[index] = (Mini__Byte) index;
     }
-    *res = Mini__ResMth(ResPayload, Mini__I32).MakeOk(payload);
+    *res = Mini__ResMethods(ResPayload, Mini__I32).MakeOk(payload);
 }

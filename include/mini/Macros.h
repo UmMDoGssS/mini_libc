@@ -72,7 +72,7 @@
  * @code{.c}
  * #include <mini/Types.h>
  * Mini__DefineSumType(Value, (Mini__I32, Integer, integer), (Mini__F32, Real, real))
- * Value value = { .tag_ = Value__Integer_, .integer_ = 42 };
+ * Value val = { .tag_ = Value__Integer_, .integer_ = 42 };
  * @endcode
  */
 #define Mini__DefineSumType(Name, ...)                                        \
@@ -119,8 +119,8 @@
  *
  * @code{.c}
  * Mini__DefineMethods(CounterMethods,
- *     (([[nodiscard]]), Add, (int value, int delta), int, {
- *         return value + delta;
+ *     (([[nodiscard]]), Add, (int val, int delta), int, {
+ *         return val + delta;
  *     })
  * );
  * @endcode

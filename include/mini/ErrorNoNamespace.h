@@ -14,15 +14,15 @@
 
 /** @copydoc Mini__Res */
 #define Res Mini__Res
-/** @copydoc Mini__ResMth */
-#define ResMth Mini__ResMth
+/** @copydoc Mini__ResMethods */
+#define ResMethods Mini__ResMethods
 /** @copydoc Mini__DefineRes */
 #define DefineRes Mini__DefineRes
 
 /** @copydoc Mini__Opt */
 #define Opt Mini__Opt
-/** @copydoc Mini__OptMth */
-#define OptMth Mini__OptMth
+/** @copydoc Mini__OptMethods */
+#define OptMethods Mini__OptMethods
 /** @copydoc Mini__DefineOpt */
 #define DefineOpt Mini__DefineOpt
 

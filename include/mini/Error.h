@@ -8,16 +8,16 @@
 #include "Types.h"
 #include "Macros.h"
 
-#define Mini__PanicLocation_ "Panic at " __FILE__ ":" Mini__StringifyMacro(__LINE__) "\n"
+#define Mini__PanicLoc_ "Panic at " __FILE__ ":" Mini__StringifyMacro(__LINE__) "\n"
 
 [[noreturn]]
-void Mini__Panic_(const char *location, Mini__USize length);
+void Mini__Panic_(const char *loc, Mini__USize len);
 
 /**
  * @brief Attempts to write the expansion's file and line to standard error, then aborts.
  * @see Mini__SysAbort
  */
-#define Mini__Panic() Mini__Panic_(Mini__PanicLocation_, sizeof(Mini__PanicLocation_) - 1)
+#define Mini__Panic() Mini__Panic_(Mini__PanicLoc_, sizeof(Mini__PanicLoc_) - 1)
 
 /**
  * @brief Names the result type defined for a success and error type pair.
@@ -33,8 +33,8 @@ void Mini__Panic_(const char *location, Mini__USize length);
  * @param T Single-token success type name.
  * @param E Single-token error type name.
  *
- * - `MakeOk(value)` constructs a result containing a success value of type @p T.
- * - `MakeErr(error)` constructs a result containing an error value of type @p E.
+ * - `MakeOk(val)` constructs a result containing a success value of type @p T.
+ * - `MakeErr(err)` constructs a result containing an error value of type @p E.
  * - `IsOk(self)` tests whether the result contains a success value.
  * - `IsErr(self)` tests whether the result contains an error value.
  * - `GetOk(self)` returns a read-only pointer to the success value, or `nullptr` on an error.
@@ -49,8 +49,8 @@ void Mini__Panic_(const char *location, Mini__USize length);
  * panics.
  * @see Mini__DefineRes
  */
-#define Mini__ResMth(T, E) \
-    Mini__ConcatMacro(Mini__ResMth_, Mini__ConcatMacro(T, Mini__ConcatMacro(_, E)))
+#define Mini__ResMethods(T, E) \
+    Mini__ConcatMacro(Mini__ResMethods_, Mini__ConcatMacro(T, Mini__ConcatMacro(_, E)))
 
 /**
  * @brief Defines a result type and its method table for a success and error type pair.
@@ -67,17 +67,17 @@ void Mini__Panic_(const char *location, Mini__USize length);
  *
  * void Example(void) {
  *     Mini__Res(Mini__USize, Mini__I32) res =
- *         Mini__ResMth(Mini__USize, Mini__I32).MakeOk(42);
- *     Mini__USize size = Mini__ResMth(Mini__USize, Mini__I32).Unwrap(&res);
+ *         Mini__ResMethods(Mini__USize, Mini__I32).MakeOk(42);
+ *     Mini__USize size = Mini__ResMethods(Mini__USize, Mini__I32).Unwrap(&res);
  *     (void) size;
  * }
  * @endcode
- * @see Mini__Res, Mini__ResMth
+ * @see Mini__Res, Mini__ResMethods
  */
 #define Mini__DefineRes(T, E)                                                                   \
     Mini__DefineSumType(Mini__Res(T, E), (T, Ok, ok), (E, Err, err))                            \
     Mini__DefineMethods(                                                                        \
-        Mini__ResMth(T, E),                                                                     \
+        Mini__ResMethods(T, E),                                                                 \
         (([[nodiscard]]), MakeOk, (T val), Mini__Res(T, E), {                                   \
             return (Mini__Res(T, E)) {                                                          \
                 .tag_ = Mini__MangleName_(Mini__Res(T, E), Ok),                                 \
@@ -97,19 +97,19 @@ void Mini__Panic_(const char *location, Mini__USize length);
             return self->tag_ == Mini__MangleName_(Mini__Res(T, E), Err);                       \
         }),                                                                                     \
         (([[nodiscard, gnu::nonnull(1)]]), GetOk, (const Mini__Res(T, E) *self), const T *, {   \
-            return Mini__MangleName_(Mini__ResMth(T, E), IsOk)(self) ? &self->ok_ : nullptr;    \
+            return Mini__MangleName_(Mini__ResMethods(T, E), IsOk)(self) ? &self->ok_ : nullptr;\
         }),                                                                                     \
         (([[nodiscard, gnu::nonnull(1)]]), GetErr, (const Mini__Res(T, E) *self), const E *, {  \
-            return Mini__MangleName_(Mini__ResMth(T, E), IsErr)(self) ? &self->err_ : nullptr;  \
+            return Mini__MangleName_(Mini__ResMethods(T, E), IsErr)(self) ? &self->err_ : nullptr;\
         }),                                                                                     \
         (([[nodiscard, gnu::nonnull(1)]]), Unwrap, (const Mini__Res(T, E) *self), T, {          \
-            if (Mini__MangleName_(Mini__ResMth(T, E), IsErr)(self)) {                           \
+            if (Mini__MangleName_(Mini__ResMethods(T, E), IsErr)(self)) {                       \
                 Mini__Panic();                                                                  \
             }                                                                                   \
             return self->ok_;                                                                   \
         }),                                                                                     \
         (([[nodiscard, gnu::nonnull(1)]]), UnwrapOr, (const Mini__Res(T, E) *self, T val), T, { \
-            return Mini__MangleName_(Mini__ResMth(T, E), IsOk)(self) ? self->ok_ : val;         \
+            return Mini__MangleName_(Mini__ResMethods(T, E), IsOk)(self) ? self->ok_ : val;     \
         })                                                                                      \
     )
 
@@ -124,7 +124,7 @@ void Mini__Panic_(const char *location, Mini__USize length);
  * @brief Accesses the read-only method table for an option type.
  * @param T Single-token payload type name.
  *
- * - `MakeSome(value)` constructs an option containing a value of type @p T.
+ * - `MakeSome(val)` constructs an option containing a value of type @p T.
  * - `MakeNone()` constructs an empty option.
  * - `IsSome(self)` tests whether the option contains a value.
  * - `IsNone(self)` tests whether the option is empty.
@@ -137,7 +137,7 @@ void Mini__Panic_(const char *location, Mini__USize length);
  * `Unwrap` reports the location of the Mini__DefineOpt expansion when it panics.
  * @see Mini__DefineOpt
  */
-#define Mini__OptMth(T) Mini__ConcatMacro(Mini__OptMth_, T)
+#define Mini__OptMethods(T) Mini__ConcatMacro(Mini__OptMethods_, T)
 
 /**
  * @brief Defines an option type and its method table for a payload type.
@@ -152,17 +152,17 @@ void Mini__Panic_(const char *location, Mini__USize length);
  * Mini__DefineOpt(Mini__USize);
  *
  * void Example(void) {
- *     Mini__Opt(Mini__USize) opt = Mini__OptMth(Mini__USize).MakeSome(42);
- *     Mini__USize size = Mini__OptMth(Mini__USize).UnwrapOr(&opt, 0);
+ *     Mini__Opt(Mini__USize) opt = Mini__OptMethods(Mini__USize).MakeSome(42);
+ *     Mini__USize size = Mini__OptMethods(Mini__USize).UnwrapOr(&opt, 0);
  *     (void) size;
  * }
  * @endcode
- * @see Mini__Opt, Mini__OptMth
+ * @see Mini__Opt, Mini__OptMethods
  */
 #define Mini__DefineOpt(T)                                                                    \
     Mini__DefineSumType(Mini__Opt(T), (Mini__Byte, None, none), (T, Some, some))              \
     Mini__DefineMethods(                                                                      \
-        Mini__OptMth(T),                                                                      \
+        Mini__OptMethods(T),                                                                  \
         (([[nodiscard]]), MakeSome, (T val), Mini__Opt(T), {                                  \
             return (Mini__Opt(T)) {                                                           \
                 .tag_ = Mini__MangleName_(Mini__Opt(T), Some),                                \
@@ -182,16 +182,16 @@ void Mini__Panic_(const char *location, Mini__USize length);
             return self->tag_ == Mini__MangleName_(Mini__Opt(T), None);                       \
         }),                                                                                   \
         (([[nodiscard, gnu::nonnull(1)]]), GetSome, (const Mini__Opt(T) *self), const T *, {  \
-            return Mini__MangleName_(Mini__OptMth(T), IsSome)(self) ? &self->some_ : nullptr; \
+            return Mini__MangleName_(Mini__OptMethods(T), IsSome)(self) ? &self->some_ : nullptr;\
         }),                                                                                   \
         (([[nodiscard, gnu::nonnull(1)]]), Unwrap, (const Mini__Opt(T) *self), T, {           \
-            if (!Mini__MangleName_(Mini__OptMth(T), IsSome)(self)) {                          \
+            if (!Mini__MangleName_(Mini__OptMethods(T), IsSome)(self)) {                      \
                 Mini__Panic();                                                                \
             }                                                                                 \
             return self->some_;                                                               \
         }),                                                                                   \
         (([[nodiscard, gnu::nonnull(1)]]), UnwrapOr, (const Mini__Opt(T) *self, T val), T, {  \
-            return Mini__MangleName_(Mini__OptMth(T), IsSome)(self) ? self->some_ : val;      \
+            return Mini__MangleName_(Mini__OptMethods(T), IsSome)(self) ? self->some_ : val;  \
         })                                                                                    \
     )
 

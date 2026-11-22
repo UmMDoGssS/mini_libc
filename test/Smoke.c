@@ -5,8 +5,8 @@ const I64 Stdout = 1;
 
 int Main(void) {
     static const char message[] = "Hello, mini_libc!\n";
-    const I64 length = sizeof(message) - 1;
-    I64 written = Syscall6(SyscallNumber__Write, Stdout, (IPtr) message, length, 0, 0, 0);
+    const I64 len = sizeof(message) - 1;
+    I64 written = Syscall6(SyscallNumber__Write, Stdout, (IPtr) message, len, 0, 0, 0);
 
-    return written == length ? 0 : 1;
+    return written == len ? 0 : 1;
 }

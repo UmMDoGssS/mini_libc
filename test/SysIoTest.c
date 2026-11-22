@@ -30,9 +30,9 @@ int Main(void) {
         return 4;
     }
 
-    const I64 length = sizeof(buffer);
-    if (SysSeek(input, -2, SeekWhence__End) != length - 2 ||
-        SysSeek(input, 1, SeekWhence__Cur) != length - 1 || SysRead(input, buffer, 1) != 1 ||
+    const I64 len = sizeof(buffer);
+    if (SysSeek(input, -2, SeekWhence__End) != len - 2 ||
+        SysSeek(input, 1, SeekWhence__Cur) != len - 1 || SysRead(input, buffer, 1) != 1 ||
         buffer[0] != message[sizeof(buffer) - 1]) {
         return 5;
     }
@@ -40,7 +40,7 @@ int Main(void) {
     const I64 large_offset = (I64) 1 << 33;
     if (SysSeek(input, large_offset, SeekWhence__Set) != large_offset ||
         SysSeek(input, 0, SeekWhence__Cur) != large_offset ||
-        SysSeek(input, 0, SeekWhence__End) != length) {
+        SysSeek(input, 0, SeekWhence__End) != len) {
         return 6;
     }
     if (SysSeek(-1, 0, SeekWhence__Set) != -BadFileDescriptor ||

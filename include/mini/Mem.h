@@ -20,42 +20,38 @@ typedef enum Mini__MemOrder {
 
 /**
  * @brief Copies bytes between disjoint ranges.
- * @param[out] destination Writable range of at least @p length bytes.
- * @param[in] source Readable range of at least @p length bytes.
- * @param length Number of bytes to copy.
+ * @param[out] dst Writable range of at least @p len bytes.
+ * @param[in] src Readable range of at least @p len bytes.
+ * @param len Number of bytes to copy.
  */
-void Mini__MemCopy(
-    Mini__Any *restrict destination,
-    const Mini__Any *restrict source,
-    Mini__USize length
-);
+void Mini__MemCopy(Mini__Any *restrict dst, const Mini__Any *restrict src, Mini__USize len);
 
 /**
  * @brief Copies bytes between ranges that may overlap.
- * @param[out] destination Writable range of at least @p length bytes.
- * @param[in] source Readable range of at least @p length bytes.
- * @param length Number of bytes to move.
+ * @param[out] dst Writable range of at least @p len bytes.
+ * @param[in] src Readable range of at least @p len bytes.
+ * @param len Number of bytes to move.
  */
-void Mini__MemMove(Mini__Any *destination, const Mini__Any *source, Mini__USize length);
+void Mini__MemMove(Mini__Any *dst, const Mini__Any *src, Mini__USize len);
 
 /**
  * @brief Fills a range with a repeated byte.
- * @param[out] destination Writable range of at least @p length bytes.
- * @param value Byte to write.
- * @param length Number of bytes to fill.
+ * @param[out] dst Writable range of at least @p len bytes.
+ * @param val Byte to write.
+ * @param len Number of bytes to fill.
  */
-void Mini__MemFill(Mini__Any *destination, Mini__Byte value, Mini__USize length);
+void Mini__MemFill(Mini__Any *dst, Mini__Byte val, Mini__USize len);
 
 /**
  * @brief Compares two ranges in unsigned byte order.
- * @param[in] left Readable range of at least @p length bytes.
- * @param[in] right Readable range of at least @p length bytes.
- * @param length Number of bytes in each range.
+ * @param[in] left Readable range of at least @p len bytes.
+ * @param[in] right Readable range of at least @p len bytes.
+ * @param len Number of bytes in each range.
  * @return The ordering of the first differing bytes, or Mini__MemOrder__Equal if all bytes match
- *         or @p length is zero.
+ *         or @p len is zero.
  */
 [[nodiscard]]
-Mini__MemOrder Mini__MemComp(const Mini__Any *left, const Mini__Any *right, Mini__USize length);
+Mini__MemOrder Mini__MemComp(const Mini__Any *left, const Mini__Any *right, Mini__USize len);
 
 /** @brief Pointer to an allocation, or null for a successful zero-byte request. */
 typedef Mini__Any *Mini__MemPtr;
@@ -73,22 +69,22 @@ typedef Mini__Res(Mini__MemPtr, Mini__MemAllocError) Mini__MemAllocRes;
 
 /**
  * @brief Allocates writable memory with 16-byte alignment.
- * @param length Number of bytes to allocate.
+ * @param len Number of bytes to allocate.
  * @return An owned pointer on success or a Mini__MemAllocError on failure. A zero-byte request
  *         succeeds with a null pointer and creates no allocation.
  *
  * The initial contents are unspecified. Release a non-null result with Mini__MemFree.
  */
 [[nodiscard]]
-Mini__MemAllocRes Mini__MemAlloc(Mini__USize length);
+Mini__MemAllocRes Mini__MemAlloc(Mini__USize len);
 
 /**
  * @brief Releases memory allocated by Mini__MemAlloc.
- * @param pointer The original pointer to a live allocation, or null to do nothing.
+ * @param ptr The original pointer to a live allocation, or null to do nothing.
  *
  * The pointer and any pointers into the allocation become invalid after release.
  * If the OS fails to unmap the allocation, this function panics.
  */
-void Mini__MemFree(Mini__Any *pointer);
+void Mini__MemFree(Mini__Any *ptr);
 
 #endif // Mini__MemH_
