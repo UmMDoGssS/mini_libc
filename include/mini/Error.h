@@ -75,7 +75,7 @@ void Mini__Panic_(const char *location, Mini__USize length);
  * @see Mini__Res, Mini__ResMth
  */
 #define Mini__DefineRes(T, E)                                                                 \
-    Mini__DeclareSumType(Mini__Res(T, E), (T, Ok, ok), (E, Err, err))                         \
+    Mini__DefineSumType(Mini__Res(T, E), (T, Ok, ok), (E, Err, err))                          \
                                                                                               \
     /* MakeOk(T val) -> Self */                                                               \
     static inline Mini__Res(T, E) Mini__ConcatMacro(Mini__ResMth(T, E), __MakeOk_)(T val) {   \
@@ -218,7 +218,7 @@ void Mini__Panic_(const char *location, Mini__USize length);
  * @see Mini__Opt, Mini__OptMth
  */
 #define Mini__DefineOpt(T)                                                                       \
-    Mini__DeclareSumType(Mini__Opt(T), (Mini__Byte, None, none), (T, Some, some))                \
+    Mini__DefineSumType(Mini__Opt(T), (Mini__Byte, None, none), (T, Some, some))                 \
                                                                                                  \
     /* MakeSome(T val) -> Self */                                                                \
     static inline Mini__Opt(T) Mini__ConcatMacro(Mini__OptMth(T), __MakeSome_)(T val) {          \

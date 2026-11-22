@@ -17,6 +17,6 @@
 #define UnwrapMacro Mini__UnwrapMacro
 
 /** @copydoc Mini__DeclareSumType */
-#define DeclareSumType Mini__DeclareSumType
+#define DefineSumType Mini__DeclareSumType
 
 #endif // Mini__MacrosNoNamespaceH_

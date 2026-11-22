@@ -75,7 +75,7 @@
  * Value value = { .tag_ = Value__Integer_, .integer_ = 42 };
  * @endcode
  */
-#define Mini__DeclareSumType(Name, ...)                                       \
+#define Mini__DefineSumType(Name, ...)                                       \
     typedef struct Name {                                                     \
         enum { Mini__ForEach_(Mini__MakeTagField_, Name, __VA_ARGS__) } tag_; \
         union {                                                               \
