@@ -101,25 +101,36 @@ static bool CheckEmptyRange(void) {
     return byte == 42 && MemComp(nullptr, nullptr, 0) == MemOrder__Equal;
 }
 
-static bool CheckZeroSizeAlloc(void) {
-    const MemAllocRes res = MemAlloc(0);
+static bool IsEmptyAlloc(MemAllocRes res) {
     const MemPtr *ptr = ResMethods(MemPtr, MemAllocError).GetOk(&res);
-
-    MemFree(nullptr);
     return ptr != nullptr && *ptr == nullptr;
 }
 
-static bool CheckMemAllocErrors(void) {
-    const MemAllocRes overflow = MemAlloc(__SIZE_MAX__);
-    const MemAllocError *err = ResMethods(MemPtr, MemAllocError).GetErr(&overflow);
-    if (err == nullptr || *err != MemAllocError__SizeOverflow) {
-        return false;
-    }
+static bool CheckZeroSizeAlloc(void) {
+    const MemAllocRes res = MemAlloc(0);
+    MemFree(nullptr);
+    return IsEmptyAlloc(res);
+}
 
-    // This length fits in USize but exceeds the Linux x86-64 userspace address space.
-    const MemAllocRes map_failure = MemAlloc((USize) 1 << 60);
-    err = ResMethods(MemPtr, MemAllocError).GetErr(&map_failure);
-    return err != nullptr && *err == MemAllocError__MapFailed;
+static bool HasAllocError(MemAllocRes res, MemAllocError expected) {
+    const MemAllocError *err = ResMethods(MemPtr, MemAllocError).GetErr(&res);
+    return err != nullptr && *err == expected;
+}
+
+static bool CheckMemAllocErrors(void) {
+    return HasAllocError(MemAlloc(__SIZE_MAX__), MemAllocError__SizeOverflow) &&
+        HasAllocError(MemAlloc((USize) 1 << 60), MemAllocError__MapFailed);
+}
+
+static bool CheckEmptyArrayAlloc(void) {
+    return IsEmptyAlloc(MemAllocZeroed(0, 2)) && IsEmptyAlloc(MemAllocZeroed(3, 0)) &&
+        IsEmptyAlloc(MemAllocFilled(0, 2, nullptr)) && IsEmptyAlloc(MemAllocFilled(3, 0, nullptr));
+}
+
+static bool CheckArrayAllocError(USize count, USize item_size, MemAllocError expected) {
+    const Byte src[] = { 0x12, 0x34 };
+    return HasAllocError(MemAllocZeroed(count, item_size), expected) &&
+        HasAllocError(MemAllocFilled(count, item_size, src), expected);
 }
 
 enum { PageSize = 4096, AllocAlignment = 16, OutOfMemory = 12 };
@@ -167,6 +178,55 @@ static bool CheckMemAlloc(void) {
     return IsUnmapped(small_address);
 }
 
+static bool CheckMemAllocZeroed(void) {
+    const USize count = PageSize + 1;
+    const USize item_size = 2;
+    const MemAllocRes res = MemAllocZeroed(count, item_size);
+    const MemPtr *ptr = ResMethods(MemPtr, MemAllocError).GetOk(&res);
+    if (ptr == nullptr || *ptr == nullptr || (UPtr) *ptr % AllocAlignment != 0) {
+        return false;
+    }
+
+    const Byte *bytes = *ptr;
+    const USize len = count * item_size;
+    for (USize index = 0; index < len; ++index) {
+        if (bytes[index] != 0) {
+            return false;
+        }
+    }
+
+    MemFree(*ptr);
+    return true;
+}
+
+static bool CheckMemAllocFilled(void) {
+    typedef struct FillItem {
+        I32 fd;
+        U32 flags;
+    } FillItem;
+
+    const USize count = 3;
+    FillItem src = { .fd = -1, .flags = 0xa5 };
+    const MemAllocRes res = MemAllocFilled(count, sizeof(src), &src);
+    const MemPtr *ptr = ResMethods(MemPtr, MemAllocError).GetOk(&res);
+    if (ptr == nullptr || *ptr == nullptr || (UPtr) *ptr % AllocAlignment != 0) {
+        return false;
+    }
+
+    volatile FillItem *items = *ptr;
+    for (USize index = 0; index < count; ++index) {
+        if (items[index].fd != src.fd || items[index].flags != src.flags) {
+            return false;
+        }
+    }
+
+    items[1] = (FillItem){ .fd = 7, .flags = 0x5a };
+    const bool independent = src.fd == -1 && src.flags == 0xa5 && items[0].fd == -1 &&
+        items[0].flags == 0xa5 && items[2].fd == -1 && items[2].flags == 0xa5;
+    MemFree(*ptr);
+    return independent;
+}
+
 int Main(void) {
     if (!CheckMemset()) {
         return 1;
@@ -200,6 +260,25 @@ int Main(void) {
     }
     if (!CheckMemAlloc()) {
         return 11;
+    }
+    if (!CheckEmptyArrayAlloc()) {
+        return 12;
+    }
+    if (!CheckArrayAllocError(__SIZE_MAX__ / 2 + 1, 2, MemAllocError__SizeOverflow)) {
+        return 13;
+    }
+    if (!CheckArrayAllocError(__SIZE_MAX__, 1, MemAllocError__SizeOverflow)) {
+        return 14;
+    }
+    // This length fits in USize but exceeds the Linux x86-64 userspace address space.
+    if (!CheckArrayAllocError((USize) 1 << 59, 2, MemAllocError__MapFailed)) {
+        return 15;
+    }
+    if (!CheckMemAllocZeroed()) {
+        return 16;
+    }
+    if (!CheckMemAllocFilled()) {
+        return 17;
     }
 
     return 0;

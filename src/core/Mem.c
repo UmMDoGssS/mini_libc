@@ -95,8 +95,6 @@ typedef struct AllocatedMemHeader {
     alignas(__BIGGEST_ALIGNMENT__) USize mapped_len;
 } AllocatedMemHeader;
 
-#define IsMmapErr(x) ((UPtr)(x) >= (UPtr)-4095)
-
 MemAllocRes MemAlloc(USize len) {
     if (len == 0) {
         return ResMethods(MemPtr, MemAllocError).MakeOk(nullptr);
@@ -139,4 +137,49 @@ void MemFree(Any *ptr) {
     if (status != 0) {
         Panic();
     }
+}
+
+MemAllocRes MemAllocZeroed(USize count, USize item_size) {
+    if (count == 0 || item_size == 0) {
+        return ResMethods(MemPtr, MemAllocError).MakeOk(nullptr);
+    }
+
+    if (count > __SIZE_MAX__ / item_size) {
+        return ResMethods(MemPtr, MemAllocError).MakeErr(MemAllocError__SizeOverflow);
+    }
+
+    MemAllocRes alloc_res = MemAlloc(count * item_size);
+
+    if (ResMethods(MemPtr, MemAllocError).IsOk(&alloc_res)) {
+        Any *ptr = ResMethods(MemPtr, MemAllocError).Unwrap(&alloc_res);
+        MemFill(ptr, 0, count * item_size);
+        return ResMethods(MemPtr, MemAllocError).MakeOk(ptr);
+    }
+
+    return alloc_res;
+}
+
+MemAllocRes MemAllocFilled(USize count, USize item_size, const Any *src) {
+    if (count == 0 || item_size == 0) {
+        return ResMethods(MemPtr, MemAllocError).MakeOk(nullptr);
+    }
+
+    if (count > __SIZE_MAX__ / item_size) {
+        return ResMethods(MemPtr, MemAllocError).MakeErr(MemAllocError__SizeOverflow);
+    }
+
+    MemAllocRes alloc_res = MemAlloc(count * item_size);
+
+    if (ResMethods(MemPtr, MemAllocError).IsOk(&alloc_res)) {
+        // Cast to Byte * so that we can perform pointer arithmetic
+        Byte *ptr = ResMethods(MemPtr, MemAllocError).Unwrap(&alloc_res);
+
+        for (USize i = 0; i < count; ++i) {
+            MemCopy(ptr + i * item_size, src, item_size);
+        }
+
+        return ResMethods(MemPtr, MemAllocError).MakeOk(ptr);
+    }
+
+    return alloc_res;
 }

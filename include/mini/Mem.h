@@ -56,15 +56,15 @@ Mini__MemOrder Mini__MemComp(const Mini__Any *left, const Mini__Any *right, Mini
 /** @brief Pointer to an allocation, or null for a successful zero-byte request. */
 typedef Mini__Any *Mini__MemPtr;
 
-/** @brief Reasons that Mini__MemAlloc can fail. */
+/** @brief Reasons that a memory allocation can fail. */
 typedef enum Mini__MemAllocError {
-    Mini__MemAllocError__SizeOverflow, /**< The requested size plus allocator overhead overflows. */
+    Mini__MemAllocError__SizeOverflow, /**< The requested size calculation overflows. */
     Mini__MemAllocError__MapFailed,    /**< The OS could not map the requested memory. */
 } Mini__MemAllocError;
 
 Mini__DefineRes(Mini__MemPtr, Mini__MemAllocError);
 
-/** @brief Result of Mini__MemAlloc, holding a Mini__MemPtr or a Mini__MemAllocError. */
+/** @brief Allocation result holding a Mini__MemPtr or a Mini__MemAllocError. */
 typedef Mini__Res(Mini__MemPtr, Mini__MemAllocError) Mini__MemAllocRes;
 
 /**
@@ -79,7 +79,40 @@ typedef Mini__Res(Mini__MemPtr, Mini__MemAllocError) Mini__MemAllocRes;
 Mini__MemAllocRes Mini__MemAlloc(Mini__USize len);
 
 /**
- * @brief Releases memory allocated by Mini__MemAlloc.
+ * @brief Allocates storage for an array and sets every byte to zero.
+ * @param count Number of elements.
+ * @param item_size Size of each element in bytes.
+ * @return An owned, 16-byte-aligned pointer on success or a Mini__MemAllocError on failure.
+ *         If either size argument is zero, succeeds with a null pointer.
+ *
+ * Returns Mini__MemAllocError__SizeOverflow if the size calculation overflows.
+ * Release a non-null result with Mini__MemFree.
+ */
+[[nodiscard]]
+Mini__MemAllocRes Mini__MemAllocZeroed(Mini__USize count, Mini__USize item_size);
+
+/**
+ * @brief Allocates an array and fills each slot with a byte copy of one initialized element.
+ * @param count Number of elements.
+ * @param item_size Size of each element in bytes.
+ * @param[in] src Readable source element of @p item_size bytes, borrowed for the call.
+ *                May be null if either size argument is zero.
+ * @return An owned, 16-byte-aligned pointer on success or a Mini__MemAllocError on failure.
+ *         If either size argument is zero, succeeds with a null pointer.
+ *
+ * Copies are shallow. Pointer members continue to refer to the same objects.
+ * Returns Mini__MemAllocError__SizeOverflow if the size calculation overflows.
+ * Release a non-null result with Mini__MemFree.
+ */
+[[nodiscard]]
+Mini__MemAllocRes Mini__MemAllocFilled(
+    Mini__USize count,
+    Mini__USize item_size,
+    const Mini__Any *src
+);
+
+/**
+ * @brief Releases memory allocated by Mini__MemAlloc, Mini__MemAllocZeroed, or Mini__MemAllocFilled.
  * @param ptr The original pointer to a live allocation, or null to do nothing.
  *
  * The pointer and any pointers into the allocation become invalid after release.

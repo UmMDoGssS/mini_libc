@@ -38,6 +38,10 @@
 
 /** @copydoc Mini__MemAlloc */
 #define MemAlloc Mini__MemAlloc
+/** @copydoc Mini__MemAllocZeroed */
+#define MemAllocZeroed Mini__MemAllocZeroed
+/** @copydoc Mini__MemAllocFilled */
+#define MemAllocFilled Mini__MemAllocFilled
 /** @copydoc Mini__MemFree */
 #define MemFree Mini__MemFree
 
