@@ -24,7 +24,6 @@
 typedef char *Mini__CStr;
 Mini__DefineRes(Mini__CStr, Mini__MemAllocError);
 
-// clang-format off
 Mini__DefineMethods(
     Mini__CStrMethods,
     (([[nodiscard, gnu::nonnull(1)]]), Len, (const char *self), Mini__USize, {
@@ -54,6 +53,5 @@ Mini__DefineMethods(
         );
     })
 );
-// clang-format on
 
 #endif // Mini__StringH

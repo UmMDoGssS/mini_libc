@@ -1,42 +1,68 @@
 BasedOnStyle: LLVM
+
 IndentWidth: 4
 ContinuationIndentWidth: 4
 UseTab: Never
 ColumnLimit: 100
+
 BreakBeforeBraces: Attach
 PointerAlignment: Right
 SpaceAfterCStyleCast: true
 AllowShortFunctionsOnASingleLine: None
 BreakAfterAttributes: Always
-Cpp11BracedListStyle: Block
+Cpp11BracedListStyle: false
 
 AlignConsecutiveMacros: Consecutive
 AlignConsecutiveAssignments:
-  Enabled: false
-  EnumAssignments: true
-AlignAfterOpenBracket: false
-AlignEscapedNewlines: Left
+    Enabled: false
+    EnumAssignments: true
+
+# Multiline expressions
+AlignAfterOpenBracket: DontAlign
 AlignOperands: DontAlign
+BreakBeforeBinaryOperators: All
+BreakBinaryOperations: OnePerLine
+
+# Multiline if conditions
+BreakAfterOpenBracketIf: true
+BreakBeforeCloseBracketIf: true
+
+# Multiline loops
+BreakAfterOpenBracketLoop: true
+BreakBeforeCloseBracketLoop: true
+
+# Multiline function calls/declarations
 BreakAfterOpenBracketFunction: true
 BreakBeforeCloseBracketFunction: true
+
 PackArguments:
-  BinPack: OnePerLine
+    BinPack: OnePerLine
 PackParameters:
-  BinPack: OnePerLine
+    BinPack: OnePerLine
+
 AllowAllArgumentsOnNextLine: false
 AllowAllParametersOfDeclarationOnNextLine: false
 PenaltyReturnTypeOnItsOwnLine: 2000
 
+AlignEscapedNewlines: Left
+
 SortIncludes:
-  Enabled: false
+    Enabled: false
 ReflowComments: Never
 BreakStringLiterals: false
 AlwaysBreakBeforeMultilineStrings: true
 SkipMacroDefinitionBody: true
+
 StatementMacros:
-  - Mini__DefineRes
-  - DefineRes
-  - Mini__DefineOpt
-  - DefineOpt
-  - Mini__DeclareSumType
-  - DeclareSumType
+    - Mini__DefineRes
+    - DefineRes
+    - Mini__DefineOpt
+    - DefineOpt
+    - Mini__DefineSumType
+    - DefineSumType
+
+WhitespaceSensitiveMacros:
+    - Mini__DefineSumType
+    - DefineSumType
+    - Mini__DefineMethods
+    - DefineMethods
