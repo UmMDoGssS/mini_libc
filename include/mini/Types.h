@@ -1,5 +1,5 @@
 /** @file
- * @brief Scalar and storage types for Linux x86-64.
+ * @brief Scalar, storage, and comparison types for Linux x86-64.
  */
 
 #ifndef Mini__TypesH_
@@ -36,5 +36,12 @@ typedef void Mini__Any;
 
 /** @brief Unsigned character type for accessing object representations byte by byte. */
 typedef unsigned char Mini__Byte;
+
+/** @brief Ordering of two compared values. */
+typedef enum Mini__CompOrder {
+    Mini__CompOrder__Less    = -1, /**< The left value comes before the right value. */
+    Mini__CompOrder__Equal   = 0,  /**< The values compare equal. */
+    Mini__CompOrder__Greater = 1,  /**< The left value comes after the right value. */
+} Mini__CompOrder;
 
 #endif // Mini__TypesH_

@@ -1,5 +1,5 @@
 /** @file
- * @brief Short aliases for scalar and storage types.
+ * @brief Short aliases for scalar, storage, and comparison types.
  *
  * Include this header to use the short names from `Types.h`.
  */
@@ -46,5 +46,14 @@
 #define Any Mini__Any
 /** @copydoc Mini__Byte */
 #define Byte Mini__Byte
+
+/** @copydoc Mini__CompOrder */
+#define CompOrder Mini__CompOrder
+/** @copydoc Mini__CompOrder__Less */
+#define CompOrder__Less Mini__CompOrder__Less
+/** @copydoc Mini__CompOrder__Equal */
+#define CompOrder__Equal Mini__CompOrder__Equal
+/** @copydoc Mini__CompOrder__Greater */
+#define CompOrder__Greater Mini__CompOrder__Greater
 
 #endif // Mini__TypesNoNamespaceH_

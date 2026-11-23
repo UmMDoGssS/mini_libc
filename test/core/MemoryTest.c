@@ -82,10 +82,15 @@ static bool CheckMemComp(void) {
     const Byte right[] = { 3, 0x7f, 255 };
     const Byte equal[] = { 3, 0x80, 0 };
 
-    const MemOrder order = MemComp(left, right, sizeof(left));
-    return order == MemOrder__Greater && MemComp(right, left, sizeof(left)) == MemOrder__Less &&
-        MemComp(left, equal, sizeof(left)) == MemOrder__Equal &&
-        MemComp(left, right, 1) == MemOrder__Equal;
+    const CompOrder order = MemComp(left, right, sizeof(left));
+    return order
+        == CompOrder__Greater
+        && MemComp(right, left, sizeof(left))
+        == CompOrder__Less
+        && MemComp(left, equal, sizeof(left))
+        == CompOrder__Equal
+        && MemComp(left, right, 1)
+        == CompOrder__Equal;
 }
 
 static bool CheckEmptyRange(void) {
@@ -98,7 +103,7 @@ static bool CheckEmptyRange(void) {
     MemMove(&byte, nullptr, 0);
     MemFill(&byte, 0xff, 0);
 
-    return byte == 42 && MemComp(nullptr, nullptr, 0) == MemOrder__Equal;
+    return byte == 42 && MemComp(nullptr, nullptr, 0) == CompOrder__Equal;
 }
 
 static bool IsEmptyAlloc(MemAllocRes res) {

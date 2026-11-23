@@ -11,13 +11,6 @@
 #include "Types.h"
 #include "Error.h"
 
-/** @brief Ordering of two byte ranges. */
-typedef enum Mini__MemOrder {
-    Mini__MemOrder__Less    = -1, /**< The left range comes before the right range. */
-    Mini__MemOrder__Equal   = 0,  /**< The ranges contain identical bytes. */
-    Mini__MemOrder__Greater = 1,  /**< The left range comes after the right range. */
-} Mini__MemOrder;
-
 /**
  * @brief Copies bytes between disjoint ranges.
  * @param[out] dst Writable range of at least @p len bytes.
@@ -47,11 +40,11 @@ void Mini__MemFill(Mini__Any *dst, Mini__Byte val, Mini__USize len);
  * @param[in] left Readable range of at least @p len bytes.
  * @param[in] right Readable range of at least @p len bytes.
  * @param len Number of bytes in each range.
- * @return The ordering of the first differing bytes, or Mini__MemOrder__Equal if all bytes match
- *         or @p len is zero.
+ * @return The ordering of the first differing bytes, or Mini__CompOrder__Equal if all bytes
+ *         match or @p len is zero.
  */
 [[nodiscard]]
-Mini__MemOrder Mini__MemComp(const Mini__Any *left, const Mini__Any *right, Mini__USize len);
+Mini__CompOrder Mini__MemComp(const Mini__Any *left, const Mini__Any *right, Mini__USize len);
 
 /** @brief Pointer to an allocation, or null for a successful zero-byte request. */
 typedef Mini__Any *Mini__MemPtr;

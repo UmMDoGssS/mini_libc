@@ -14,7 +14,7 @@ static bool CheckNew(const char *src, USize len) {
     }
 
     CStr copy = *ptr;
-    const bool matches = MemComp(copy, src, len + 1) == MemOrder__Equal;
+    const bool matches = MemComp(copy, src, len + 1) == CompOrder__Equal;
     MemFree(copy);
     return matches;
 }

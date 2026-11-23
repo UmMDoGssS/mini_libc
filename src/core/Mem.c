@@ -79,16 +79,16 @@ void MemFill(Any *dst, Byte val, USize len) {
     }
 }
 
-MemOrder MemComp(const Any *left, const Any *right, USize len) {
+CompOrder MemComp(const Any *left, const Any *right, USize len) {
     if (len == 0) {
-        return MemOrder__Equal;
+        return CompOrder__Equal;
     }
 
     const int order = memcmp(left, right, len);
     if (order < 0) {
-        return MemOrder__Less;
+        return CompOrder__Less;
     }
-    return order == 0 ? MemOrder__Equal : MemOrder__Greater;
+    return order == 0 ? CompOrder__Equal : CompOrder__Greater;
 }
 
 typedef struct AllocatedMemHeader {
