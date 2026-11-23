@@ -84,14 +84,19 @@
         };                                                                    \
     } Name;
 
-#define Mini__MakeMethodFunction_(Table, Tuple) \
-    Mini__ExpandMethodFunction_(Table, Mini__UnwrapMacro Tuple)
+#define Mini__MakeMethodDeclaration_(Table, Tuple) \
+    Mini__ExpandMethodFunction_(Mini__EndMethodDeclaration_, Table, Mini__UnwrapMacro Tuple)
+
+#define Mini__MakeMethodDefinition_(Table, Tuple) \
+    Mini__ExpandMethodFunction_(Mini__UnwrapMacro, Table, Mini__UnwrapMacro Tuple)
 
 #define Mini__ExpandMethodFunction_(...) Mini__MakeMethodFunctionImpl_(__VA_ARGS__)
 
+#define Mini__EndMethodDeclaration_(...) ;
+
 // The variadic tail preserves commas within the braced function body.
-#define Mini__MakeMethodFunctionImpl_(Table, Attribs, Name, Args, Ret, ...) \
-    static inline Ret Mini__MangleName_(Table, Name) Args __VA_ARGS__
+#define Mini__MakeMethodFunctionImpl_(End, Table, Attribs, Name, Args, Ret, ...) \
+    static inline Ret Mini__MangleName_(Table, Name) Args End(__VA_ARGS__)
 
 #define Mini__MakeMethodField_(Table, Tuple) Mini__MakeMethodFieldImpl_ Tuple
 
@@ -114,8 +119,8 @@
  * Pass a parenthesized parameter list, using `(void)` for no parameters, and a braced function
  * body. Use a typedef for return types that need a complex declarator.
  *
- * Call methods as `Table.Name(...)`. Inside a body, call earlier methods directly using
- * their generated names `Table__Name_`.
+ * Call methods as `Table.Name(...)`. All method functions are declared before any bodies, so
+ * a body can call any method in the same table directly by its generated name `Table__Name_`.
  *
  * @code{.c}
  * Mini__DefineMethods(CounterMethods,
@@ -125,12 +130,13 @@
  * );
  * @endcode
  */
-#define Mini__DefineMethods(Table, ...)                            \
-    Mini__ForEach_(Mini__MakeMethodFunction_, Table, __VA_ARGS__)  \
-    [[maybe_unused]] static const struct {                         \
-        Mini__ForEach_(Mini__MakeMethodField_, Table, __VA_ARGS__) \
-    } Table = {                                                    \
-        Mini__ForEach_(Mini__MakeMethodEntry_, Table, __VA_ARGS__) \
+#define Mini__DefineMethods(Table, ...)                               \
+    Mini__ForEach_(Mini__MakeMethodDeclaration_, Table, __VA_ARGS__)  \
+    Mini__ForEach_(Mini__MakeMethodDefinition_, Table, __VA_ARGS__)   \
+    [[maybe_unused]] static const struct {                            \
+        Mini__ForEach_(Mini__MakeMethodField_, Table, __VA_ARGS__)    \
+    } Table = {                                                       \
+        Mini__ForEach_(Mini__MakeMethodEntry_, Table, __VA_ARGS__)    \
     }
 
 #endif // Mini__MacrosH_
