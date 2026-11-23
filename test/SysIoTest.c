@@ -21,8 +21,8 @@ int Main(void) {
     if (input < 0 || SysRead(input, buffer, sizeof(buffer)) != sizeof(buffer)) {
         return 2;
     }
-    for (USize index = 0; index < sizeof(buffer); ++index) {
-        if (buffer[index] != message[index]) {
+    for (USize i = 0; i < sizeof(buffer); ++i) {
+        if (buffer[i] != message[i]) {
             return 3;
         }
     }

@@ -1,7 +1,7 @@
 /** @file
  * @brief Memory allocation and byte operations.
  *
- * Lengths count bytes. Byte operations with a zero length accept null pointers and access no
+ * Lengths cnt bytes. Byte operations with a zero length accept null pointers and access no
  * memory.
  */
 
@@ -80,7 +80,7 @@ Mini__MemAllocRes Mini__MemAlloc(Mini__USize len);
 
 /**
  * @brief Allocates storage for an array and sets every byte to zero.
- * @param count Number of elements.
+ * @param cnt Number of elements.
  * @param item_size Size of each element in bytes.
  * @return An owned, 16-byte-aligned pointer on success or a Mini__MemAllocError on failure.
  *         If either size argument is zero, succeeds with a null pointer.
@@ -89,11 +89,11 @@ Mini__MemAllocRes Mini__MemAlloc(Mini__USize len);
  * Release a non-null result with Mini__MemFree.
  */
 [[nodiscard]]
-Mini__MemAllocRes Mini__MemAllocZeroed(Mini__USize count, Mini__USize item_size);
+Mini__MemAllocRes Mini__MemAllocZeroed(Mini__USize cnt, Mini__USize item_size);
 
 /**
  * @brief Allocates an array and fills each slot with a byte copy of one initialized element.
- * @param count Number of elements.
+ * @param cnt Number of elements.
  * @param item_size Size of each element in bytes.
  * @param[in] src Readable source element of @p item_size bytes, borrowed for the call.
  *                May be null if either size argument is zero.
@@ -106,7 +106,7 @@ Mini__MemAllocRes Mini__MemAllocZeroed(Mini__USize count, Mini__USize item_size)
  */
 [[nodiscard]]
 Mini__MemAllocRes Mini__MemAllocFilled(
-    Mini__USize count,
+    Mini__USize cnt,
     Mini__USize item_size,
     const Mini__Any *src
 );

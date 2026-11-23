@@ -9,8 +9,8 @@ Any *memcpy(Any *restrict dst, const Any *restrict src, USize len) {
     Byte *dst_bytes = dst;
     const Byte *src_bytes = src;
 
-    for (USize index = 0; index < len; ++index) {
-        dst_bytes[index] = src_bytes[index];
+    for (USize i = 0; i < len; ++i) {
+        dst_bytes[i] = src_bytes[i];
     }
 
     return dst;
@@ -20,8 +20,8 @@ Any *memset(Any *dst, int val, USize len) {
     Byte *dst_bytes = dst;
     const Byte fill = (Byte) val;
 
-    for (USize index = 0; index < len; ++index) {
-        dst_bytes[index] = fill;
+    for (USize i = 0; i < len; ++i) {
+        dst_bytes[i] = fill;
     }
 
     return dst;
@@ -36,12 +36,12 @@ Any *memmove(Any *dst, const Any *src, USize len) {
     const UPtr src_address = (UPtr) src;
 
     if (dst_address < src_address) {
-        for (USize index = 0; index < len; ++index) {
-            dst_bytes[index] = src_bytes[index];
+        for (USize i = 0; i < len; ++i) {
+            dst_bytes[i] = src_bytes[i];
         }
     } else if (dst_address > src_address) {
-        for (USize index = len; index != 0; --index) {
-            dst_bytes[index - 1] = src_bytes[index - 1];
+        for (USize i = len; i != 0; --i) {
+            dst_bytes[i - 1] = src_bytes[i - 1];
         }
     }
 
@@ -52,9 +52,9 @@ int memcmp(const Any *left, const Any *right, USize len) {
     const Byte *left_bytes = left;
     const Byte *right_bytes = right;
 
-    for (USize index = 0; index < len; ++index) {
-        if (left_bytes[index] != right_bytes[index]) {
-            return left_bytes[index] - right_bytes[index];
+    for (USize i = 0; i < len; ++i) {
+        if (left_bytes[i] != right_bytes[i]) {
+            return left_bytes[i] - right_bytes[i];
         }
     }
 
@@ -125,42 +125,42 @@ MemAllocRes MemAlloc(USize len) {
     return ResMethods(MemPtr, MemAllocError).MakeOk(header + 1);
 }
 
-MemAllocRes MemAllocZeroed(USize count, USize item_size) {
-    if (count == 0 || item_size == 0) {
+MemAllocRes MemAllocZeroed(USize cnt, USize item_size) {
+    if (cnt == 0 || item_size == 0) {
         return ResMethods(MemPtr, MemAllocError).MakeOk(nullptr);
     }
 
-    if (count > __SIZE_MAX__ / item_size) {
+    if (cnt > __SIZE_MAX__ / item_size) {
         return ResMethods(MemPtr, MemAllocError).MakeErr(MemAllocError__SizeOverflow);
     }
 
-    MemAllocRes alloc_res = MemAlloc(count * item_size);
+    MemAllocRes alloc_res = MemAlloc(cnt * item_size);
 
     if (ResMethods(MemPtr, MemAllocError).IsOk(&alloc_res)) {
         Any *ptr = ResMethods(MemPtr, MemAllocError).Unwrap(&alloc_res);
-        MemFill(ptr, 0, count * item_size);
+        MemFill(ptr, 0, cnt * item_size);
         return ResMethods(MemPtr, MemAllocError).MakeOk(ptr);
     }
 
     return alloc_res;
 }
 
-MemAllocRes MemAllocFilled(USize count, USize item_size, const Any *src) {
-    if (count == 0 || item_size == 0) {
+MemAllocRes MemAllocFilled(USize cnt, USize item_size, const Any *src) {
+    if (cnt == 0 || item_size == 0) {
         return ResMethods(MemPtr, MemAllocError).MakeOk(nullptr);
     }
 
-    if (count > __SIZE_MAX__ / item_size) {
+    if (cnt > __SIZE_MAX__ / item_size) {
         return ResMethods(MemPtr, MemAllocError).MakeErr(MemAllocError__SizeOverflow);
     }
 
-    MemAllocRes alloc_res = MemAlloc(count * item_size);
+    MemAllocRes alloc_res = MemAlloc(cnt * item_size);
 
     if (ResMethods(MemPtr, MemAllocError).IsOk(&alloc_res)) {
         // Cast to Byte * so that we can perform pointer arithmetic
         Byte *ptr = ResMethods(MemPtr, MemAllocError).Unwrap(&alloc_res);
 
-        for (USize i = 0; i < count; ++i) {
+        for (USize i = 0; i < cnt; ++i) {
             MemCopy(ptr + i * item_size, src, item_size);
         }
 
@@ -188,7 +188,7 @@ MemAllocRes MemRealloc(Any *ptr, USize len) {
     }
 
     if (len < old_len) {
-        // The starting index of Munmap must be page aligned
+        // The starting i of Munmap must be page aligned
         const USize PageSize = 4096;
         const USize new_mapped_len = sizeof(AllocatedMemHeader) + len;
         const USize kept_len = (new_mapped_len + PageSize - 1) / PageSize * PageSize;

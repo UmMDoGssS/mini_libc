@@ -114,12 +114,12 @@ void SysAbort(void) {
     SysExit(128 + Sig__Abrt);
 }
 
-I64 SysRead(I32 fd, Any *buf, USize count) {
-    return Syscall6(SyscallNumber__Read, fd, (I64) buf, count, 0, 0, 0);
+I64 SysRead(I32 fd, Any *buf, USize cnt) {
+    return Syscall6(SyscallNumber__Read, fd, (I64) buf, cnt, 0, 0, 0);
 }
 
-I64 SysWrite(I32 fd, const Any *buf, USize count) {
-    return Syscall6(SyscallNumber__Write, fd, (I64) buf, count, 0, 0, 0);
+I64 SysWrite(I32 fd, const Any *buf, USize cnt) {
+    return Syscall6(SyscallNumber__Write, fd, (I64) buf, cnt, 0, 0, 0);
 }
 
 I64 SysSeek(I32 fd, I64 offset, I32 whence) {

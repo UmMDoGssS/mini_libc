@@ -127,10 +127,10 @@ static bool CheckEmptyArrayAlloc(void) {
         IsEmptyAlloc(MemAllocFilled(0, 2, nullptr)) && IsEmptyAlloc(MemAllocFilled(3, 0, nullptr));
 }
 
-static bool CheckArrayAllocError(USize count, USize item_size, MemAllocError expected) {
+static bool CheckArrayAllocError(USize cnt, USize item_size, MemAllocError expected) {
     const Byte src[] = { 0x12, 0x34 };
-    return HasAllocError(MemAllocZeroed(count, item_size), expected) &&
-        HasAllocError(MemAllocFilled(count, item_size, src), expected);
+    return HasAllocError(MemAllocZeroed(cnt, item_size), expected) &&
+        HasAllocError(MemAllocFilled(cnt, item_size, src), expected);
 }
 
 enum { PageSize = 4096, AllocAlignment = 16, OutOfMemory = 12 };
@@ -179,18 +179,18 @@ static bool CheckMemAlloc(void) {
 }
 
 static bool CheckMemAllocZeroed(void) {
-    const USize count = PageSize + 1;
+    const USize cnt = PageSize + 1;
     const USize item_size = 2;
-    const MemAllocRes res = MemAllocZeroed(count, item_size);
+    const MemAllocRes res = MemAllocZeroed(cnt, item_size);
     const MemPtr *ptr = ResMethods(MemPtr, MemAllocError).GetOk(&res);
     if (ptr == nullptr || *ptr == nullptr || (UPtr) *ptr % AllocAlignment != 0) {
         return false;
     }
 
     const Byte *bytes = *ptr;
-    const USize len = count * item_size;
-    for (USize index = 0; index < len; ++index) {
-        if (bytes[index] != 0) {
+    const USize len = cnt * item_size;
+    for (USize i = 0; i < len; ++i) {
+        if (bytes[i] != 0) {
             return false;
         }
     }
@@ -205,17 +205,17 @@ static bool CheckMemAllocFilled(void) {
         U32 flags;
     } FillItem;
 
-    const USize count = 3;
+    const USize cnt = 3;
     FillItem src = { .fd = -1, .flags = 0xa5 };
-    const MemAllocRes res = MemAllocFilled(count, sizeof(src), &src);
+    const MemAllocRes res = MemAllocFilled(cnt, sizeof(src), &src);
     const MemPtr *ptr = ResMethods(MemPtr, MemAllocError).GetOk(&res);
     if (ptr == nullptr || *ptr == nullptr || (UPtr) *ptr % AllocAlignment != 0) {
         return false;
     }
 
     volatile FillItem *items = *ptr;
-    for (USize index = 0; index < count; ++index) {
-        if (items[index].fd != src.fd || items[index].flags != src.flags) {
+    for (USize i = 0; i < cnt; ++i) {
+        if (items[i].fd != src.fd || items[i].flags != src.flags) {
             return false;
         }
     }
@@ -259,8 +259,8 @@ static bool CheckMemReallocNullAndZero(void) {
 }
 
 static bool HasReallocPattern(const volatile Byte *bytes, USize len) {
-    for (USize index = 0; index < len; ++index) {
-        if (bytes[index] != (Byte) (1 + index % 251)) {
+    for (USize i = 0; i < len; ++i) {
+        if (bytes[i] != (Byte) (1 + i % 251)) {
             return false;
         }
     }
@@ -278,8 +278,8 @@ static bool CheckMemReallocGrowAndShrink(void) {
     }
 
     volatile Byte *old_bytes = old_ptr;
-    for (USize index = 0; index < old_len; ++index) {
-        old_bytes[index] = (Byte) (1 + index % 251);
+    for (USize i = 0; i < old_len; ++i) {
+        old_bytes[i] = (Byte) (1 + i % 251);
     }
 
     const UPtr old_address = (UPtr) old_ptr;

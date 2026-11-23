@@ -193,24 +193,24 @@ void Mini__SysAbort(void);
 /**
  * @brief Reads up to a requested number of bytes from a file descriptor.
  * @param fd Open file descriptor.
- * @param[out] buf Writable destination buffer of at least @p count bytes.
- * @param count Maximum number of bytes to read.
+ * @param[out] buf Writable destination buffer of at least @p cnt bytes.
+ * @param cnt Maximum number of bytes to read.
  * @return Number of bytes read, zero at end of file or on a successful zero-byte read, or a
- *         negative Linux error number. A successful read may be shorter than @p count.
+ *         negative Linux error number. A successful read may be shorter than @p cnt.
  */
 [[nodiscard]]
-Mini__I64 Mini__SysRead(Mini__I32 fd, Mini__Any *buf, Mini__USize count);
+Mini__I64 Mini__SysRead(Mini__I32 fd, Mini__Any *buf, Mini__USize cnt);
 
 /**
  * @brief Writes up to a requested number of bytes to a file descriptor.
  * @param fd Open file descriptor.
- * @param[in] buf Readable source buffer of at least @p count bytes.
- * @param count Number of bytes to write.
+ * @param[in] buf Readable source buffer of at least @p cnt bytes.
+ * @param cnt Number of bytes to write.
  * @return Number of bytes written or a negative Linux error number. A successful write may be
- *         shorter than @p count.
+ *         shorter than @p cnt.
  */
 [[nodiscard]]
-Mini__I64 Mini__SysWrite(Mini__I32 fd, const Mini__Any *buf, Mini__USize count);
+Mini__I64 Mini__SysWrite(Mini__I32 fd, const Mini__Any *buf, Mini__USize cnt);
 
 /** @brief Origins for offsets passed to Mini__SysSeek. */
 typedef enum {
