@@ -3,10 +3,10 @@
 // clang-format off
 DefineMethods(
     ParityMethods,
-    ((), IsEven, (unsigned int val), bool, {
+    ((), bool, IsEven, (unsigned int val), {
         return val == 0 || ParityMethods__IsOdd_(val - 1);
     }),
-    ((), IsOdd, (unsigned int val), bool, {
+    ((), bool, IsOdd, (unsigned int val), {
         return val != 0 && ParityMethods__IsEven_(val - 1);
     })
 );

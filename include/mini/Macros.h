@@ -95,15 +95,15 @@
 #define Mini__EndMethodDeclaration_(...) ;
 
 // The variadic tail preserves commas within the braced function body.
-#define Mini__MakeMethodFunctionImpl_(End, Table, Attribs, Name, Args, Ret, ...) \
+#define Mini__MakeMethodFunctionImpl_(End, Table, Attribs, Ret, Name, Args, ...) \
     static inline Ret Mini__MangleName_(Table, Name) Args End(__VA_ARGS__)
 
 #define Mini__MakeMethodField_(Table, Tuple) Mini__MakeMethodFieldImpl_ Tuple
 
-#define Mini__MakeMethodFieldImpl_(Attribs, Name, Args, Ret, ...) \
+#define Mini__MakeMethodFieldImpl_(Attribs, Ret, Name, Args, ...) \
     Mini__UnwrapMacro Attribs Ret (*Name) Args;
 
-#define Mini__GetMethodName_(Attribs, Name, Args, Ret, ...) Name
+#define Mini__GetMethodName_(Attribs, Ret, Name, Args, ...) Name
 
 #define Mini__MakeMethodEntry_(Table, Tuple) \
     Mini__MakeMethodEntryImpl_(Table, Mini__GetMethodName_ Tuple)
@@ -114,7 +114,7 @@
  * @brief Defines static inline functions and a read-only table of pointers to them.
  * @param Table Identifier for the table, also used as the prefix for function names.
  *
- * Invoke at file scope with one or more `(Attribs, Name, Args, Ret, Impl)` tuples and a
+ * Invoke at file scope with one or more `(Attribs, Ret, Name, Args, Impl)` tuples and a
  * trailing semicolon. Wrap field attributes in parentheses, or use `()` for no attributes.
  * Pass a parenthesized parameter list, using `(void)` for no parameters, and a braced function
  * body. Use a typedef for return types that need a complex declarator.
@@ -124,7 +124,7 @@
  *
  * @code{.c}
  * Mini__DefineMethods(CounterMethods,
- *     (([[nodiscard]]), Add, (int val, int delta), int, {
+ *     (([[nodiscard]]), int, Add, (int val, int delta), {
  *         return val + delta;
  *     })
  * );

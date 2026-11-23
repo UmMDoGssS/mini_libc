@@ -74,43 +74,71 @@ void Mini__Panic_(const char *loc, Mini__USize len);
  * @endcode
  * @see Mini__Res, Mini__ResMethods
  */
-#define Mini__DefineRes(T, E)                                                                      \
-    Mini__DefineSumType(Mini__Res(T, E), (T, Ok, ok), (E, Err, err))                               \
-    Mini__DefineMethods(                                                                           \
-        Mini__ResMethods(T, E),                                                                    \
-        (([[nodiscard]]), MakeOk, (T val), Mini__Res(T, E), {                                      \
-            return (Mini__Res(T, E)) {                                                             \
-                .tag_ = Mini__MangleName_(Mini__Res(T, E), Ok),                                    \
-                .ok_ = val,                                                                        \
-            };                                                                                     \
-        }),                                                                                        \
-        (([[nodiscard]]), MakeErr, (E err), Mini__Res(T, E), {                                     \
-            return (Mini__Res(T, E)) {                                                             \
-                .tag_ = Mini__MangleName_(Mini__Res(T, E), Err),                                   \
-                .err_ = err,                                                                       \
-            };                                                                                     \
-        }),                                                                                        \
-        (([[nodiscard, gnu::nonnull(1)]]), IsOk, (const Mini__Res(T, E) *self), bool, {            \
-            return self->tag_ == Mini__MangleName_(Mini__Res(T, E), Ok);                           \
-        }),                                                                                        \
-        (([[nodiscard, gnu::nonnull(1)]]), IsErr, (const Mini__Res(T, E) *self), bool, {           \
-            return self->tag_ == Mini__MangleName_(Mini__Res(T, E), Err);                          \
-        }),                                                                                        \
-        (([[nodiscard, gnu::nonnull(1)]]), GetOk, (const Mini__Res(T, E) *self), const T *, {      \
-            return Mini__MangleName_(Mini__ResMethods(T, E), IsOk)(self) ? &self->ok_ : nullptr;   \
-        }),                                                                                        \
-        (([[nodiscard, gnu::nonnull(1)]]), GetErr, (const Mini__Res(T, E) *self), const E *, {     \
-            return Mini__MangleName_(Mini__ResMethods(T, E), IsErr)(self) ? &self->err_ : nullptr; \
-        }),                                                                                        \
-        (([[nodiscard, gnu::nonnull(1)]]), Unwrap, (const Mini__Res(T, E) *self), T, {             \
-            if (Mini__MangleName_(Mini__ResMethods(T, E), IsErr)(self)) {                          \
-                Mini__Panic();                                                                     \
-            }                                                                                      \
-            return self->ok_;                                                                      \
-        }),                                                                                        \
-        (([[nodiscard, gnu::nonnull(1)]]), UnwrapOr, (const Mini__Res(T, E) *self, T val), T, {    \
-            return Mini__MangleName_(Mini__ResMethods(T, E), IsOk)(self) ? self->ok_ : val;        \
-        })                                                                                         \
+#define Mini__DefineRes(T, E)                                                                   \
+    Mini__DefineSumType(Mini__Res(T, E), (T, Ok, ok), (E, Err, err))                            \
+    Mini__DefineMethods(                                                                        \
+        Mini__ResMethods(T, E),                                                                 \
+        (                                                                                       \
+            ([[nodiscard]]),                                                                    \
+            Mini__Res(T, E), MakeOk, (T val), {                                                 \
+                return (Mini__Res(T, E)) {                                                      \
+                    .tag_ = Mini__MangleName_(Mini__Res(T, E), Ok),                             \
+                    .ok_ = val,                                                                 \
+                };                                                                              \
+            }                                                                                   \
+        ),                                                                                      \
+        (                                                                                       \
+            ([[nodiscard]]),                                                                    \
+            Mini__Res(T, E), MakeErr, (E err), {                                                \
+                return (Mini__Res(T, E)) {                                                      \
+                    .tag_ = Mini__MangleName_(Mini__Res(T, E), Err),                            \
+                    .err_ = err,                                                                \
+                };                                                                              \
+            }                                                                                   \
+        ),                                                                                      \
+        (                                                                                       \
+            ([[nodiscard, gnu::nonnull(1)]]),                                                   \
+            bool, IsOk, (const Mini__Res(T, E) *self), {                                        \
+                return self->tag_ == Mini__MangleName_(Mini__Res(T, E), Ok);                    \
+            }                                                                                   \
+        ),                                                                                      \
+        (                                                                                       \
+            ([[nodiscard, gnu::nonnull(1)]]),                                                   \
+            bool, IsErr, (const Mini__Res(T, E) *self), {                                       \
+                return self->tag_ == Mini__MangleName_(Mini__Res(T, E), Err);                   \
+            }                                                                                   \
+        ),                                                                                      \
+        (                                                                                       \
+            ([[nodiscard, gnu::nonnull(1)]]),                                                   \
+            const T *, GetOk, (const Mini__Res(T, E) *self), {                                  \
+                return Mini__MangleName_(Mini__ResMethods(T, E), IsOk)(self)                    \
+                    ? &self->ok_                                                                \
+                    : nullptr;                                                                  \
+            }                                                                                   \
+        ),                                                                                      \
+        (                                                                                       \
+            ([[nodiscard, gnu::nonnull(1)]]),                                                   \
+            const E *, GetErr, (const Mini__Res(T, E) *self), {                                 \
+                return Mini__MangleName_(Mini__ResMethods(T, E), IsErr)(self)                   \
+                    ? &self->err_                                                               \
+                    : nullptr;                                                                  \
+            }                                                                                   \
+        ),                                                                                      \
+        (                                                                                       \
+            ([[nodiscard, gnu::nonnull(1)]]),                                                   \
+            T, Unwrap, (const Mini__Res(T, E) *self), {                                         \
+                if (Mini__MangleName_(Mini__ResMethods(T, E), IsErr)(self)) {                   \
+                    Mini__Panic();                                                              \
+                }                                                                               \
+                return self->ok_;                                                               \
+            }                                                                                   \
+        ),                                                                                      \
+        (                                                                                       \
+            ([[nodiscard, gnu::nonnull(1)]]),                                                   \
+            T, UnwrapOr, (const Mini__Res(T, E) *self, T val), {                                \
+                return Mini__MangleName_(Mini__ResMethods(T, E), IsOk)(self) ? self->ok_ : val; \
+            }                                                                                   \
+        )                                                                                       \
     )
 
 /**
@@ -159,40 +187,63 @@ void Mini__Panic_(const char *loc, Mini__USize len);
  * @endcode
  * @see Mini__Opt, Mini__OptMethods
  */
-#define Mini__DefineOpt(T)                                                                        \
-    Mini__DefineSumType(Mini__Opt(T), (Mini__Byte, None, none), (T, Some, some))                  \
-    Mini__DefineMethods(                                                                          \
-        Mini__OptMethods(T),                                                                      \
-        (([[nodiscard]]), MakeSome, (T val), Mini__Opt(T), {                                      \
-            return (Mini__Opt(T)) {                                                               \
-                .tag_ = Mini__MangleName_(Mini__Opt(T), Some),                                    \
-                .some_ = val,                                                                     \
-            };                                                                                    \
-        }),                                                                                       \
-        (([[nodiscard]]), MakeNone, (void), Mini__Opt(T), {                                       \
-            return (Mini__Opt(T)) {                                                               \
-                .tag_ = Mini__MangleName_(Mini__Opt(T), None),                                    \
-                .none_ = 0,                                                                       \
-            };                                                                                    \
-        }),                                                                                       \
-        (([[nodiscard, gnu::nonnull(1)]]), IsSome, (const Mini__Opt(T) *self), bool, {            \
-            return self->tag_ == Mini__MangleName_(Mini__Opt(T), Some);                           \
-        }),                                                                                       \
-        (([[nodiscard, gnu::nonnull(1)]]), IsNone, (const Mini__Opt(T) *self), bool, {            \
-            return self->tag_ == Mini__MangleName_(Mini__Opt(T), None);                           \
-        }),                                                                                       \
-        (([[nodiscard, gnu::nonnull(1)]]), GetSome, (const Mini__Opt(T) *self), const T *, {      \
-            return Mini__MangleName_(Mini__OptMethods(T), IsSome)(self) ? &self->some_ : nullptr; \
-        }),                                                                                       \
-        (([[nodiscard, gnu::nonnull(1)]]), Unwrap, (const Mini__Opt(T) *self), T, {               \
-            if (!Mini__MangleName_(Mini__OptMethods(T), IsSome)(self)) {                          \
-                Mini__Panic();                                                                    \
-            }                                                                                     \
-            return self->some_;                                                                   \
-        }),                                                                                       \
-        (([[nodiscard, gnu::nonnull(1)]]), UnwrapOr, (const Mini__Opt(T) *self, T val), T, {      \
-            return Mini__MangleName_(Mini__OptMethods(T), IsSome)(self) ? self->some_ : val;      \
-        })                                                                                        \
+#define Mini__DefineOpt(T)                                                                       \
+    Mini__DefineSumType(Mini__Opt(T), (Mini__Byte, None, none), (T, Some, some))                 \
+    Mini__DefineMethods(                                                                         \
+        Mini__OptMethods(T),                                                                     \
+        (                                                                                        \
+            ([[nodiscard]]),                                                                     \
+            Mini__Opt(T), MakeSome, (T val), {                                                   \
+                return (Mini__Opt(T)) {                                                          \
+                    .tag_ = Mini__MangleName_(Mini__Opt(T), Some),                               \
+                    .some_ = val,                                                                \
+                };                                                                               \
+            }                                                                                    \
+        ),                                                                                       \
+        (                                                                                        \
+            ([[nodiscard]]),                                                                     \
+            Mini__Opt(T), MakeNone, (void), {                                                    \
+                return (Mini__Opt(T)) {                                                          \
+                    .tag_ = Mini__MangleName_(Mini__Opt(T), None),                               \
+                    .none_ = 0,                                                                  \
+                };                                                                               \
+            }                                                                                    \
+        ),                                                                                       \
+        (                                                                                        \
+            ([[nodiscard, gnu::nonnull(1)]]),                                                    \
+            bool, IsSome, (const Mini__Opt(T) *self), {                                          \
+                return self->tag_ == Mini__MangleName_(Mini__Opt(T), Some);                      \
+            }                                                                                    \
+        ),                                                                                       \
+        (                                                                                        \
+            ([[nodiscard, gnu::nonnull(1)]]),                                                    \
+            bool, IsNone, (const Mini__Opt(T) *self), {                                          \
+                return self->tag_ == Mini__MangleName_(Mini__Opt(T), None);                      \
+            }                                                                                    \
+        ),                                                                                       \
+        (                                                                                        \
+            ([[nodiscard, gnu::nonnull(1)]]),                                                    \
+            const T *, GetSome, (const Mini__Opt(T) *self), {                                    \
+                return Mini__MangleName_(Mini__OptMethods(T), IsSome)(self)                      \
+                    ? &self->some_                                                               \
+                    : nullptr;                                                                   \
+            }                                                                                    \
+        ),                                                                                       \
+        (                                                                                        \
+            ([[nodiscard, gnu::nonnull(1)]]),                                                    \
+            T, Unwrap, (const Mini__Opt(T) *self), {                                             \
+                if (!Mini__MangleName_(Mini__OptMethods(T), IsSome)(self)) {                     \
+                    Mini__Panic();                                                               \
+                }                                                                                \
+                return self->some_;                                                              \
+            }                                                                                    \
+        ),                                                                                       \
+        (                                                                                        \
+            ([[nodiscard, gnu::nonnull(1)]]),                                                    \
+            T, UnwrapOr, (const Mini__Opt(T) *self, T val), {                                    \
+                return Mini__MangleName_(Mini__OptMethods(T), IsSome)(self) ? self->some_ : val; \
+            }                                                                                    \
+        )                                                                                        \
     )
 
 #endif // Mini__ErrorH_

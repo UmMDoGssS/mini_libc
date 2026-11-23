@@ -26,32 +26,41 @@ Mini__DefineRes(Mini__CStr, Mini__MemAllocError);
 
 Mini__DefineMethods(
     Mini__CStrMethods,
-    (([[nodiscard, gnu::nonnull(1)]]), Len, (const char *self), Mini__USize, {
-        Mini__USize len = 0;
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        Mini__USize, Len, (const char *self), {
+            Mini__USize len = 0;
 
-        while (self[len] != '\0') {
-            ++len;
+            while (self[len] != '\0') {
+                ++len;
+            }
+
+            return len;
         }
+    ),
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        Mini__USize, TrueLen, (const char *self), {
+            return Mini__MangleName_(Mini__CStrMethods, Len)(self) + 1;
+        }
+    ),
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        Mini__Res(Mini__CStr, Mini__MemAllocError), New, (const char *src), {
+            Mini__USize len = Mini__MangleName_(Mini__CStrMethods, TrueLen)(src);
+            Mini__MemAllocRes alloc_res = Mini__MemAllocFilled(1, len, src);
 
-        return len;
-    }),
-    (([[nodiscard, gnu::nonnull(1)]]), TrueLen, (const char *self), Mini__USize, {
-        return Mini__MangleName_(Mini__CStrMethods, Len)(self) + 1;
-    }),
-    (([[nodiscard, gnu::nonnull(1)]]), New, (const char *src), Mini__Res(Mini__CStr, Mini__MemAllocError), {
-        Mini__USize len = Mini__MangleName_(Mini__CStrMethods, TrueLen)(src);
-        Mini__MemAllocRes alloc_res = Mini__MemAllocFilled(1, len, src);
+            if (Mini__ResMethods(Mini__MemPtr, Mini__MemAllocError).IsErr(&alloc_res)) {
+                return Mini__ResMethods(Mini__CStr, Mini__MemAllocError).MakeErr(
+                    *Mini__ResMethods(Mini__MemPtr, Mini__MemAllocError).GetErr(&alloc_res)
+                );
+            }
 
-        if (Mini__ResMethods(Mini__MemPtr, Mini__MemAllocError).IsErr(&alloc_res)) {
-            return Mini__ResMethods(Mini__CStr, Mini__MemAllocError).MakeErr(
-                *Mini__ResMethods(Mini__MemPtr, Mini__MemAllocError).GetErr(&alloc_res)
+            return Mini__ResMethods(Mini__CStr, Mini__MemAllocError).MakeOk(
+                (char *) *Mini__ResMethods(Mini__MemPtr, Mini__MemAllocError).GetOk(&alloc_res)
             );
         }
-
-        return Mini__ResMethods(Mini__CStr, Mini__MemAllocError).MakeOk(
-            (char *) *Mini__ResMethods(Mini__MemPtr, Mini__MemAllocError).GetOk(&alloc_res)
-        );
-    })
+    )
 );
 
 #endif // Mini__StringH
