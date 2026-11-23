@@ -27,7 +27,7 @@ Mini__DefineRes(Mini__CStr, Mini__MemAllocError);
 // clang-format off
 Mini__DefineMethods(
     Mini__CStrMethods,
-    (([[nodiscard]]), Len, (const char *self), Mini__USize, {
+    (([[nodiscard, gnu::nonnull(1)]]), Len, (const char *self), Mini__USize, {
         Mini__USize len = 0;
 
         while (self[len] != '\0') {
@@ -36,10 +36,10 @@ Mini__DefineMethods(
 
         return len;
     }),
-    (([[nodiscard]]), TrueLen, (const char *self), Mini__USize, {
+    (([[nodiscard, gnu::nonnull(1)]]), TrueLen, (const char *self), Mini__USize, {
         return Mini__MangleName_(Mini__CStrMethods, Len)(self) + 1;
     }),
-    (([[nodiscard]]), New, (const char *src), Mini__Res(Mini__CStr, Mini__MemAllocError), {
+    (([[nodiscard, gnu::nonnull(1)]]), New, (const char *src), Mini__Res(Mini__CStr, Mini__MemAllocError), {
         Mini__USize len = Mini__MangleName_(Mini__CStrMethods, TrueLen)(src);
         Mini__MemAllocRes alloc_res = Mini__MemAllocFilled(1, len, src);
 
