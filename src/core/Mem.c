@@ -137,7 +137,7 @@ MemAllocRes MemAllocZeroed(USize cnt, USize item_size) {
     MemAllocRes alloc_res = MemAlloc(cnt * item_size);
 
     if (ResMethods(MemPtr, MemAllocError).IsOk(&alloc_res)) {
-        Any *ptr = ResMethods(MemPtr, MemAllocError).Unwrap(&alloc_res);
+        Any *ptr = *ResMethods(MemPtr, MemAllocError).GetOk(&alloc_res);
         MemFill(ptr, 0, cnt * item_size);
         return ResMethods(MemPtr, MemAllocError).MakeOk(ptr);
     }
@@ -158,7 +158,7 @@ MemAllocRes MemAllocFilled(USize cnt, USize item_size, const Any *src) {
 
     if (ResMethods(MemPtr, MemAllocError).IsOk(&alloc_res)) {
         // Cast to Byte * so that we can perform pointer arithmetic
-        Byte *ptr = ResMethods(MemPtr, MemAllocError).Unwrap(&alloc_res);
+        Byte *ptr = *ResMethods(MemPtr, MemAllocError).GetOk(&alloc_res);
 
         for (USize i = 0; i < cnt; ++i) {
             MemCopy(ptr + i * item_size, src, item_size);
@@ -207,7 +207,7 @@ MemAllocRes MemRealloc(Any *ptr, USize len) {
         return alloc_res;
     }
 
-    Byte *new_ptr = ResMethods(MemPtr, MemAllocError).Unwrap(&alloc_res);
+    Byte *new_ptr = *ResMethods(MemPtr, MemAllocError).GetOk(&alloc_res);
     MemCopy(new_ptr, ptr, old_len);
     MemFree(ptr);
 
