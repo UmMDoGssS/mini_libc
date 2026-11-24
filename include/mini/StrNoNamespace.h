@@ -1,5 +1,5 @@
 /** @file
- * @brief Short alias for the C-string type in `Str.h`.
+ * @brief Short aliases for string types and view methods in `Str.h`.
  */
 
 #ifndef Mini__StrNoNamespaceH
@@ -9,5 +9,10 @@
 
 /** @copydoc Mini__CStr */
 #define CStr Mini__CStr
+
+/** @copydoc Mini__StrView */
+#define StrView Mini__StrView
+/** @copydoc Mini__StrViewMethods */
+#define StrViewMethods Mini__StrViewMethods
 
 #endif // Mini__StrNoNamespaceH
