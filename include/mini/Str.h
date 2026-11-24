@@ -1,5 +1,5 @@
 /** @file
- * @brief Helpers for NUL-terminated strings and borrowed byte ranges.
+ * @brief NUL-terminated strings, borrowed views, and owned strings.
  *
  * Call these methods through `Mini__CStrMethods`. Each method borrows a non-null pointer
  * to storage that is readable through the first NUL byte.
@@ -274,6 +274,141 @@ Mini__DefineMethods(
             const char *data = start == 0 ? self->data_ : self->data_ + start;
             const Mini__StrView view = { .data_ = data, .len_ = len };
             return Mini__OptMethods(Mini__StrView).MakeSome(view);
+        }
+    )
+);
+
+typedef struct Mini__Str__Long_ {
+    char *data_;
+    Mini__USize len_;
+} Mini__Str__Long_;
+
+/**
+ * @brief Owned byte string with an explicit length.
+ *
+ * Strings of up to 16 bytes are stored inline on Linux x86-64. Longer strings own a heap
+ * allocation. The length delimits the payload, which may contain NUL bytes.
+ *
+ * Treat assignment of a heap-backed string or its successful constructor result as an
+ * ownership transfer. Continue using the destination and release it with
+ * `Mini__StrMethods.Drop`.
+ */
+typedef struct Mini__Str {
+    union {
+        char short_str_[sizeof(Mini__Str__Long_)];
+        Mini__Str__Long_ long_str_;
+    };
+    Mini__USize cap_; /**< Inline length when short, allocation capacity when long. */
+} Mini__Str;
+
+Mini__DefineRes(Mini__Str, Mini__MemAllocError);
+
+/**
+ * @brief Methods for Mini__Str.
+ *
+ * - `MakeEmpty()` returns an empty inline string.
+ * - `NewFromCStr(c_str)` copies the bytes before the first NUL. Pass a non-null pointer
+ *   to storage readable through that NUL.
+ * - `NewFromView(view)` copies exactly the view's length, including any NUL bytes. Pass
+ *   a non-null pointer to an initialized view. A zero-initialized view yields an empty string.
+ * - `IsShort(self)` tests whether the string uses inline storage.
+ * - `IsLong(self)` tests whether the string owns a heap allocation.
+ * - `Drop(self)` releases any heap allocation and resets the string to empty. It is safe
+ *   to drop the same empty string again.
+ *
+ * The two copying constructors borrow their inputs for the call and return
+ * `Mini__Res(Mini__Str, Mini__MemAllocError)` with an owned copy or an allocation error.
+ * Pass a non-null pointer to an initialized string as `self`.
+ */
+Mini__DefineMethods(
+    Mini__StrMethods,
+    (
+        ([[nodiscard]]),
+        Mini__Str, MakeEmpty, (), {
+            return (Mini__Str) {
+                .short_str_ = { 0 },
+                .cap_ = 0,
+            };
+        }
+    ),
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        Mini__Res(Mini__Str, Mini__MemAllocError), NewFromCStr, (const char *c_str), {
+            Mini__USize len = Mini__CStrMethods.Len(c_str);
+
+            if (len <= sizeof(Mini__Str__Long_)) {
+                Mini__Str self = Mini__MangleName_(Mini__StrMethods, MakeEmpty)();
+                Mini__MemCopy(self.short_str_, c_str, len);
+                self.cap_ = len;
+                return Mini__ResMethods(Mini__Str, Mini__MemAllocError).MakeOk(self);
+            }
+
+            Mini__MemAllocRes alloc_res = Mini__MemAllocFilled(1, len, c_str);
+
+            if (Mini__ResMethods(Mini__MemPtr, Mini__MemAllocError).IsErr(&alloc_res)) {
+                return Mini__ResMethods(Mini__Str, Mini__MemAllocError).MakeErr(
+                    *Mini__ResMethods(Mini__MemPtr, Mini__MemAllocError).GetErr(&alloc_res)
+                );
+            }
+
+            char *data = *Mini__ResMethods(Mini__MemPtr, Mini__MemAllocError).GetOk(&alloc_res);
+
+            return Mini__ResMethods(Mini__Str, Mini__MemAllocError).MakeOk((Mini__Str) {
+                .long_str_.data_ = data,
+                .long_str_.len_ = len,
+                .cap_ = len,
+            });
+        }
+    ),
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        Mini__Res(Mini__Str, Mini__MemAllocError), NewFromView, (const Mini__StrView *view), {
+            Mini__USize len = Mini__StrViewMethods.Len(view);
+
+            if (len <= sizeof(Mini__Str__Long_)) {
+                Mini__Str self = Mini__MangleName_(Mini__StrMethods, MakeEmpty)();
+                Mini__MemCopy(self.short_str_, view->data_, len);
+                self.cap_ = len;
+                return Mini__ResMethods(Mini__Str, Mini__MemAllocError).MakeOk(self);
+            }
+
+            Mini__MemAllocRes alloc_res = Mini__MemAllocFilled(1, len, view->data_);
+
+            if (Mini__ResMethods(Mini__MemPtr, Mini__MemAllocError).IsErr(&alloc_res)) {
+                return Mini__ResMethods(Mini__Str, Mini__MemAllocError).MakeErr(
+                    *Mini__ResMethods(Mini__MemPtr, Mini__MemAllocError).GetErr(&alloc_res)
+                );
+            }
+
+            char *data = *Mini__ResMethods(Mini__MemPtr, Mini__MemAllocError).GetOk(&alloc_res);
+
+            return Mini__ResMethods(Mini__Str, Mini__MemAllocError).MakeOk((Mini__Str) {
+                .long_str_.data_ = data,
+                .long_str_.len_ = len,
+                .cap_ = len,
+            });
+        }
+    ),
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        bool, IsShort, (const Mini__Str *self), {
+            return self->cap_ <= sizeof(Mini__Str__Long_);
+        }
+    ),
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        bool, IsLong, (const Mini__Str *self), {
+            return self->cap_ > sizeof(Mini__Str__Long_);
+        }
+    ),
+    (
+        ([[gnu::nonnull(1)]]),
+        void, Drop, (Mini__Str *self), {
+            if (Mini__MangleName_(Mini__StrMethods, IsLong)(self)) {
+                Mini__MemFree(self->long_str_.data_);
+            }
+
+            *self = Mini__MangleName_(Mini__StrMethods, MakeEmpty)();
         }
     )
 );
