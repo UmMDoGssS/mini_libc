@@ -1,17 +1,5 @@
 /** @file
  * @brief NUL-terminated strings, borrowed views, and owned strings.
- *
- * Call these methods through `Mini__CStrMethods`. `Len`, `TrueLen`, and `New` borrow
- * their input for the call. A non-null input must be readable through the first NUL.
- *
- * - `Len(self)` counts bytes before the first NUL. `TrueLen(self)` includes that NUL.
- *   Both return zero for `nullptr`.
- * - `New(src)` returns a `Mini__Res(Mini__CStr, Mini__MemAllocError)`. For a non-null
- *   input it returns an owned, writable copy through the first NUL or an allocation error.
- *   `New("")` allocates one NUL byte. `New(nullptr)` succeeds with `nullptr`.
- * - `Drop(self)` takes the non-null address of a `Mini__CStr` holding an owned allocation
- *   or `nullptr`. It releases any allocation and writes `nullptr` to `*self`. It is safe
- *   to call `Drop` again on the same variable.
  */
 
 #ifndef Mini__StringH
@@ -26,6 +14,18 @@
 typedef char *Mini__CStr;
 Mini__DefineRes(Mini__CStr, Mini__MemAllocError);
 
+/**
+ * @brief Methods for char *.
+ *
+ * - `Len(self)` counts bytes before the first NUL. `TrueLen(self)` includes that NUL.
+ *   Both return zero for `nullptr`.
+ * - `New(src)` returns a `Mini__Res(Mini__CStr, Mini__MemAllocError)`. For a non-null
+ *   input it returns an owned, writable copy through the first NUL or an allocation error.
+ *   `New("")` allocates one NUL byte. `New(nullptr)` succeeds with `nullptr`.
+ * - `Drop(self)` takes the non-null address of a `Mini__CStr` holding an owned allocation
+ *   or `nullptr`. It releases any allocation and writes `nullptr` to `*self`. It is safe
+ *   to call `Drop` again on the same variable.
+ */
 Mini__DefineMethods(
     Mini__CStrMethods,
     (
