@@ -51,6 +51,37 @@ static bool CheckNull(void) {
     return copy == nullptr;
 }
 
+static bool CheckOutOfRange(char *src, USize idx) {
+    const Mini__Opt(char) opt = Mini__CStrMethods.At(src, idx);
+    return Mini__OptMethods(char).IsNone(&opt) && Mini__CStrMethods.Get(src, idx) == nullptr;
+}
+
+static bool CheckIndexing(void) {
+    char data[] = { 'a', 'b', '\0', 'c', '\0' };
+    char empty[] = "";
+    char *ptr = Mini__CStrMethods.Get(data, 1);
+    if (ptr != &data[1]) {
+        return false;
+    }
+    *ptr = 'z';
+
+    const Mini__Opt(char) first = Mini__CStrMethods.At(data, 0);
+    const Mini__Opt(char) last = Mini__CStrMethods.At(data, 1);
+    const char *first_val = Mini__OptMethods(char).GetSome(&first);
+    const char *last_val = Mini__OptMethods(char).GetSome(&last);
+    if (first_val == nullptr || *first_val != 'a' || last_val == nullptr || *last_val != 'z') {
+        return false;
+    }
+
+    return Mini__CStrMethods.Get(data, 0)
+        == &data[0]
+        && CheckOutOfRange(data, 2)
+        && CheckOutOfRange(data, 3)
+        && CheckOutOfRange(data, __SIZE_MAX__)
+        && CheckOutOfRange(empty, 0)
+        && CheckOutOfRange(nullptr, 0);
+}
+
 int Main(void) {
     const char text[] = "mini_libc";
     const char with_nul[] = { 'a', 'b', '\0', 'c', '\0' };
@@ -74,6 +105,10 @@ int Main(void) {
 
     if (!CheckNull()) {
         return 5;
+    }
+
+    if (!CheckIndexing()) {
+        return 6;
     }
 
     return 0;

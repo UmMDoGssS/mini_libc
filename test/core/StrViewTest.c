@@ -189,6 +189,37 @@ static bool CheckInvalidSubranges(void) {
         && OptMethods(StrView).IsNone(&wraps);
 }
 
+static bool CheckOutOfRange(const StrView *view, USize idx) {
+    const Opt(char) opt = StrViewMethods.At(view, idx);
+    return OptMethods(char).IsNone(&opt) && StrViewMethods.Get(view, idx) == nullptr;
+}
+
+static bool CheckIndexing(void) {
+    const char data[] = { 'x', 'a', '\0', 'b', 'y' };
+    const char *src = data + 1;
+    const USize len = 3;
+    const StrView view = StrViewMethods.Make(src, len);
+    const StrView empty = {};
+
+    static_assert(
+        __builtin_types_compatible_p(typeof(StrViewMethods.Get(&view, 0)), const char *),
+        "StrView.Get returns a pointer to a const byte"
+    );
+
+    for (USize idx = 0; idx < len; ++idx) {
+        const Opt(char) opt = StrViewMethods.At(&view, idx);
+        const char *val = OptMethods(char).GetSome(&opt);
+        const char *ptr = StrViewMethods.Get(&view, idx);
+        if (val == nullptr || *val != src[idx] || ptr != &src[idx]) {
+            return false;
+        }
+    }
+
+    return CheckOutOfRange(&view, len)
+        && CheckOutOfRange(&view, __SIZE_MAX__)
+        && CheckOutOfRange(&empty, 0);
+}
+
 int Main(void) {
     if (!CheckConstruction()) {
         return 1;
@@ -210,6 +241,9 @@ int Main(void) {
     }
     if (!CheckInvalidSubranges()) {
         return 7;
+    }
+    if (!CheckIndexing()) {
+        return 8;
     }
 
     return 0;

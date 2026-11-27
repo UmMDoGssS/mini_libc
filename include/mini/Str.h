@@ -13,15 +13,25 @@
 /** @brief Nullable pointer to a writable NUL-terminated string. */
 typedef char *Mini__CStr;
 Mini__DefineRes(Mini__CStr, Mini__MemAllocError);
+Mini__DefineOpt(char);
 
 /**
- * @brief Methods for char *.
+ * @brief Methods for nullable NUL-terminated strings.
+ *
+ * The length, indexing, and copy methods borrow their input for the call. A non-null input
+ * must be readable through the first NUL. `At` and `Get` use zero-based byte indices before
+ * that NUL. An empty string or `nullptr` has no valid indices.
  *
  * - `Len(self)` counts bytes before the first NUL. `TrueLen(self)` includes that NUL.
  *   Both return zero for `nullptr`.
  * - `New(src)` returns a `Mini__Res(Mini__CStr, Mini__MemAllocError)`. For a non-null
  *   input it returns an owned, writable copy through the first NUL or an allocation error.
  *   `New("")` allocates one NUL byte. `New(nullptr)` succeeds with `nullptr`.
+ * - `At(self, idx)` returns a `Mini__Opt(char)` with a copy of the byte at `idx`, or `None`
+ *   if `idx` is out of range.
+ * - `Get(self, idx)` returns a borrowed `char *` to the byte at `idx`, or `nullptr` if `idx`
+ *   is out of range. Use the pointer while the backing storage is valid. Write through it
+ *   only if that storage is writable.
  * - `Drop(self)` takes the non-null address of a `Mini__CStr` holding an owned allocation
  *   or `nullptr`. It releases any allocation and writes `nullptr` to `*self`. It is safe
  *   to call `Drop` again on the same variable.
@@ -72,6 +82,26 @@ Mini__DefineMethods(
         }
     ),
     (
+        ([[nodiscard]]),
+        Mini__Opt(char), At, (const char *self, Mini__USize idx), {
+            if (idx >= Mini__MangleName_(Mini__CStrMethods, Len)(self)) {
+                return Mini__OptMethods(char).MakeNone();
+            }
+
+            return Mini__OptMethods(char).MakeSome(self[idx]);
+        }
+    ),
+    (
+        ([[nodiscard]]),
+        char *, Get, (char *self, Mini__USize idx), {
+            if (idx >= Mini__MangleName_(Mini__CStrMethods, Len)(self)) {
+                return nullptr;
+            }
+
+            return &self[idx];
+        }
+    ),
+    (
         ([[gnu::nonnull(1)]]),
         void, Drop, (Mini__CStr *self), {
             Mini__MemFree(*self);
@@ -99,11 +129,16 @@ Mini__DefineOpt(Mini__StrView);
  * @brief Methods for Mini__StrView.
  *
  * Pass pointers to initialized views as `self`, `other`, `needle`, `prefix`, and `suffix`.
- * Lengths and positions are measured in bytes, and positions are zero-based.
+ * Lengths and positions are measured in bytes, and positions are zero-based. `At` and `Get`
+ * accept positions below `Len(self)`, including the positions of embedded NUL bytes.
  *
  * - `Make(data, len)` borrows `len` readable bytes starting at a non-null `data`.
  * - `FromCStr(c_str)` borrows the bytes before the first NUL of a non-null C string.
  * - `Len(self)` returns the number of bytes in the view.
+ * - `At(self, idx)` returns a `Mini__Opt(char)` with a copy of the byte at `idx`, or `None`
+ *   if `idx` is out of range.
+ * - `Get(self, idx)` returns a borrowed `const char *` to the byte at `idx`, or `nullptr`
+ *   if `idx` is out of range. Use the pointer while the backing storage is valid.
  * - `IsEq(self, other)` tests whether both views have the same length and bytes.
  * - `IsNeq(self, other)` tests whether the lengths or bytes differ.
  * - `Comp(self, other)` returns the lexicographic order of the unsigned bytes. If one view
@@ -149,6 +184,26 @@ Mini__DefineMethods(
         ([[nodiscard, gnu::nonnull(1)]]),
         Mini__USize, Len, (const Mini__StrView *self), {
             return self->len_;
+        }
+    ),
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        Mini__Opt(char), At, (const Mini__StrView *self, Mini__USize idx), {
+            if (idx >= self->len_) {
+                return Mini__OptMethods(char).MakeNone();
+            }
+
+            return Mini__OptMethods(char).MakeSome(self->data_[idx]);
+        }
+    ),
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        const char *, Get, (const Mini__StrView *self, Mini__USize idx), {
+            if (idx >= self->len_) {
+                return nullptr;
+            }
+
+            return &self->data_[idx];
         }
     ),
     (
@@ -295,6 +350,7 @@ Mini__DefineMethods(
     )
 );
 
+/** @brief Heap storage for a long Mini__Str. */
 typedef struct Mini__Str__Long_ {
     char *data_;
     Mini__USize len_;
@@ -323,6 +379,9 @@ Mini__DefineRes(Mini__Str, Mini__MemAllocError);
 /**
  * @brief Methods for Mini__Str.
  *
+ * `At` and `Get` accept zero-based byte indices below the string's stored length, including
+ * the positions of embedded NUL bytes.
+ *
  * - `MakeEmpty()` returns an empty inline string.
  * - `NewFromCStr(c_str)` copies the bytes before the first NUL. Pass a non-null pointer
  *   to storage readable through that NUL.
@@ -330,6 +389,11 @@ Mini__DefineRes(Mini__Str, Mini__MemAllocError);
  *   a non-null pointer to an initialized view. A zero-initialized view yields an empty string.
  * - `IsShort(self)` tests whether the string uses inline storage.
  * - `IsLong(self)` tests whether the string owns a heap allocation.
+ * - `At(self, idx)` returns a `Mini__Opt(char)` with a copy of the byte at `idx`, or `None`
+ *   if `idx` is out of range.
+ * - `Get(self, idx)` returns a borrowed, writable `char *` to the byte at `idx`, or `nullptr`
+ *   if `idx` is out of range. Use the pointer while the string's storage is valid and
+ *   discard it after `Drop`.
  * - `Drop(self)` releases any heap allocation and resets the string to empty. It is safe
  *   to drop the same empty string again.
  *
@@ -416,6 +480,42 @@ Mini__DefineMethods(
         ([[nodiscard, gnu::nonnull(1)]]),
         bool, IsLong, (const Mini__Str *self), {
             return self->cap_ > sizeof(Mini__Str__Long_);
+        }
+    ),
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        Mini__Opt(char), At, (const Mini__Str *self, Mini__USize idx), {
+            if (Mini__MangleName_(Mini__StrMethods, IsLong)(self)) {
+                if (idx >= self->long_str_.len_) {
+                    return Mini__OptMethods(char).MakeNone();
+                }
+
+                return Mini__OptMethods(char).MakeSome(self->long_str_.data_[idx]);
+            }
+
+            if (idx >= self->cap_) {
+                return Mini__OptMethods(char).MakeNone();
+            }
+
+            return Mini__OptMethods(char).MakeSome(self->short_str_[idx]);
+        }
+    ),
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        char *, Get, (Mini__Str *self, Mini__USize idx), {
+            if (Mini__MangleName_(Mini__StrMethods, IsLong)(self)) {
+                if (idx >= self->long_str_.len_) {
+                    return nullptr;
+                }
+
+                return &self->long_str_.data_[idx];
+            }
+
+            if (idx >= self->cap_) {
+                return nullptr;
+            }
+
+            return &self->short_str_[idx];
         }
     ),
     (

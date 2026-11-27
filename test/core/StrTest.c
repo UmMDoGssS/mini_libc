@@ -78,8 +78,56 @@ static bool CheckNewFromView(void) {
     return CheckOwnedCopy(Mini__StrMethods.NewFromView(&empty), nullptr, 0);
 }
 
+static bool CheckOutOfRange(Mini__Str *str, Mini__USize idx) {
+    const Mini__Opt(char) opt = Mini__StrMethods.At(str, idx);
+    return Mini__OptMethods(char).IsNone(&opt) && Mini__StrMethods.Get(str, idx) == nullptr;
+}
+
+static bool CheckIndices(Mini__Str *str, const char *src, Mini__USize len) {
+    char *data = Mini__StrMethods.IsShort(str) ? str->short_str_ : str->long_str_.data_;
+
+    for (Mini__USize idx = 0; idx < len; ++idx) {
+        const Mini__Opt(char) opt = Mini__StrMethods.At(str, idx);
+        const char *val = Mini__OptMethods(char).GetSome(&opt);
+        if (val == nullptr || *val != src[idx] || Mini__StrMethods.Get(str, idx) != &data[idx]) {
+            return false;
+        }
+    }
+
+    char *last = Mini__StrMethods.Get(str, len - 1);
+    if (last == nullptr) {
+        return false;
+    }
+
+    *last = 'z';
+    const Mini__Opt(char) opt = Mini__StrMethods.At(str, len - 1);
+    const char *val = Mini__OptMethods(char).GetSome(&opt);
+    if (val == nullptr || *val != 'z') {
+        return false;
+    }
+
+    return CheckOutOfRange(str, len) && CheckOutOfRange(str, __SIZE_MAX__);
+}
+
+static bool CheckOwnedIndexing(const char *src, Mini__USize len) {
+    const Mini__StrView view = Mini__StrViewMethods.Make(src, len);
+    const StrRes res = Mini__StrMethods.NewFromView(&view);
+    const Mini__Str *val = Mini__ResMethods(Mini__Str, Mini__MemAllocError).GetOk(&res);
+    if (val == nullptr) {
+        return false;
+    }
+
+    Mini__Str str = *val;
+    const bool valid = CheckIndices(&str, src, len);
+    Mini__StrMethods.Drop(&str);
+    return valid;
+}
+
 int Main(void) {
-    const Mini__Str empty = Mini__StrMethods.MakeEmpty();
+    const char short_data[] = { 'a', '\0', 'b' };
+    const char long_data[InlineCap + 1] = { 'a', '\0', 'b', [InlineCap] = 'q' };
+    Mini__Str empty = Mini__StrMethods.MakeEmpty();
+
     if (!IsEmpty(&empty)) {
         return 1;
     }
@@ -88,6 +136,15 @@ int Main(void) {
     }
     if (!CheckNewFromView()) {
         return 3;
+    }
+    if (!CheckOwnedIndexing(short_data, sizeof(short_data))) {
+        return 4;
+    }
+    if (!CheckOwnedIndexing(long_data, sizeof(long_data))) {
+        return 5;
+    }
+    if (!CheckOutOfRange(&empty, 0)) {
+        return 6;
     }
 
     return 0;

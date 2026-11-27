@@ -12,7 +12,7 @@
 
 /** @copydoc Mini__StrView */
 #define StrView Mini__StrView
-/** @copydoc Mini__StrViewMethods */
+/** @brief Short alias for the `Mini__StrViewMethods` table. */
 #define StrViewMethods Mini__StrViewMethods
 
 #endif // Mini__StrNoNamespaceH
