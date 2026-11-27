@@ -352,15 +352,18 @@ Mini__DefineMethods(
 
 /** @brief Heap storage for a long Mini__Str. */
 typedef struct Mini__Str__Long_ {
-    char *data_;
-    Mini__USize len_;
+    char *data_;      /**< Owned heap allocation. */
+    Mini__USize cap_; /**< Capacity in bytes, at least the payload length. */
 } Mini__Str__Long_;
 
 /**
  * @brief Owned byte string with an explicit length.
  *
- * Strings of up to 16 bytes are stored inline on Linux x86-64. Longer strings own a heap
- * allocation. The length delimits the payload, which may contain NUL bytes.
+ * `len_` stores the payload length in bytes for both storage forms and selects the active
+ * union member. On Linux x86-64, lengths up to 16 bytes use `short_str_`. Longer strings use
+ * `long_str_`, which holds the heap pointer and capacity. A length change across the inline
+ * limit requires moving the payload to the other storage form. The payload may contain
+ * NUL bytes.
  *
  * Treat assignment of a heap-backed string or its successful constructor result as an
  * ownership transfer. Continue using the destination and release it with
@@ -371,7 +374,7 @@ typedef struct Mini__Str {
         char short_str_[sizeof(Mini__Str__Long_)];
         Mini__Str__Long_ long_str_;
     };
-    Mini__USize cap_; /**< Inline length when short, allocation capacity when long. */
+    Mini__USize len_; /**< Payload length in bytes. */
 } Mini__Str;
 
 Mini__DefineRes(Mini__Str, Mini__MemAllocError);
@@ -379,8 +382,8 @@ Mini__DefineRes(Mini__Str, Mini__MemAllocError);
 /**
  * @brief Methods for Mini__Str.
  *
- * `At` and `Get` accept zero-based byte indices below the string's stored length, including
- * the positions of embedded NUL bytes.
+ * `At` and `Get` accept zero-based byte indices below `len_`, including the positions of
+ * embedded NUL bytes.
  *
  * - `MakeEmpty()` returns an empty inline string.
  * - `NewFromCStr(c_str)` copies the bytes before the first NUL. Pass a non-null pointer
@@ -408,7 +411,7 @@ Mini__DefineMethods(
         Mini__Str, MakeEmpty, (), {
             return (Mini__Str) {
                 .short_str_ = { 0 },
-                .cap_ = 0,
+                .len_ = 0,
             };
         }
     ),
@@ -420,7 +423,7 @@ Mini__DefineMethods(
             if (len <= sizeof(Mini__Str__Long_)) {
                 Mini__Str self = Mini__MangleName_(Mini__StrMethods, MakeEmpty)();
                 Mini__MemCopy(self.short_str_, c_str, len);
-                self.cap_ = len;
+                self.len_ = len;
                 return Mini__ResMethods(Mini__Str, Mini__MemAllocError).MakeOk(self);
             }
 
@@ -436,8 +439,8 @@ Mini__DefineMethods(
 
             return Mini__ResMethods(Mini__Str, Mini__MemAllocError).MakeOk((Mini__Str) {
                 .long_str_.data_ = data,
-                .long_str_.len_ = len,
-                .cap_ = len,
+                .long_str_.cap_ = len,
+                .len_ = len,
             });
         }
     ),
@@ -449,7 +452,7 @@ Mini__DefineMethods(
             if (len <= sizeof(Mini__Str__Long_)) {
                 Mini__Str self = Mini__MangleName_(Mini__StrMethods, MakeEmpty)();
                 Mini__MemCopy(self.short_str_, view->data_, len);
-                self.cap_ = len;
+                self.len_ = len;
                 return Mini__ResMethods(Mini__Str, Mini__MemAllocError).MakeOk(self);
             }
 
@@ -465,57 +468,45 @@ Mini__DefineMethods(
 
             return Mini__ResMethods(Mini__Str, Mini__MemAllocError).MakeOk((Mini__Str) {
                 .long_str_.data_ = data,
-                .long_str_.len_ = len,
-                .cap_ = len,
+                .long_str_.cap_ = len,
+                .len_ = len,
             });
         }
     ),
     (
         ([[nodiscard, gnu::nonnull(1)]]),
         bool, IsShort, (const Mini__Str *self), {
-            return self->cap_ <= sizeof(Mini__Str__Long_);
+            return self->len_ <= sizeof(Mini__Str__Long_);
         }
     ),
     (
         ([[nodiscard, gnu::nonnull(1)]]),
         bool, IsLong, (const Mini__Str *self), {
-            return self->cap_ > sizeof(Mini__Str__Long_);
+            return self->len_ > sizeof(Mini__Str__Long_);
         }
     ),
     (
         ([[nodiscard, gnu::nonnull(1)]]),
         Mini__Opt(char), At, (const Mini__Str *self, Mini__USize idx), {
-            if (Mini__MangleName_(Mini__StrMethods, IsLong)(self)) {
-                if (idx >= self->long_str_.len_) {
-                    return Mini__OptMethods(char).MakeNone();
-                }
-
-                return Mini__OptMethods(char).MakeSome(self->long_str_.data_[idx]);
-            }
-
-            if (idx >= self->cap_) {
+            if (idx >= self->len_) {
                 return Mini__OptMethods(char).MakeNone();
             }
 
-            return Mini__OptMethods(char).MakeSome(self->short_str_[idx]);
+            return Mini__MangleName_(Mini__StrMethods, IsShort)(self)
+                ? Mini__OptMethods(char).MakeSome(self->short_str_[idx])
+                : Mini__OptMethods(char).MakeSome(self->long_str_.data_[idx]);
         }
     ),
     (
         ([[nodiscard, gnu::nonnull(1)]]),
         char *, Get, (Mini__Str *self, Mini__USize idx), {
-            if (Mini__MangleName_(Mini__StrMethods, IsLong)(self)) {
-                if (idx >= self->long_str_.len_) {
-                    return nullptr;
-                }
-
-                return &self->long_str_.data_[idx];
-            }
-
-            if (idx >= self->cap_) {
+            if (idx >= self->len_) {
                 return nullptr;
             }
 
-            return &self->short_str_[idx];
+            return Mini__MangleName_(Mini__StrMethods, IsShort)(self)
+                ? &self->short_str_[idx]
+                : &self->long_str_.data_[idx];
         }
     ),
     (

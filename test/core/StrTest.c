@@ -6,7 +6,7 @@ typedef Mini__Res(Mini__Str, Mini__MemAllocError) StrRes;
 enum { InlineCap = 16, PageSize = 4096, OutOfMemory = 12 };
 
 static bool IsEmpty(const Mini__Str *str) {
-    return Mini__StrMethods.IsShort(str) && !Mini__StrMethods.IsLong(str) && str->cap_ == 0;
+    return Mini__StrMethods.IsShort(str) && !Mini__StrMethods.IsLong(str) && str->len_ == 0;
 }
 
 static bool IsUnmapped(Mini__UPtr address) {
@@ -30,8 +30,8 @@ static bool CheckOwnedCopy(StrRes res, const char *src, Mini__USize len) {
     }
 
     const char *data = is_short ? str.short_str_ : str.long_str_.data_;
-    const Mini__USize actual_len = is_short ? str.cap_ : str.long_str_.len_;
-    if (data == nullptr || data == src || actual_len != len) {
+    const bool enough_cap = is_short || str.long_str_.cap_ >= len;
+    if (data == nullptr || data == src || str.len_ != len || !enough_cap) {
         return false;
     }
 
@@ -118,14 +118,20 @@ static bool CheckOwnedIndexing(const char *src, Mini__USize len) {
     }
 
     Mini__Str str = *val;
-    const bool valid = CheckIndices(&str, src, len);
+    bool valid = CheckIndices(&str, src, len);
+    if (valid && len > InlineCap + 1) {
+        // Keep the heap allocation and leave a byte past the new logical end.
+        --str.len_;
+        valid = str.long_str_.cap_ >= len && CheckOutOfRange(&str, str.len_);
+    }
+
     Mini__StrMethods.Drop(&str);
     return valid;
 }
 
 int Main(void) {
     const char short_data[] = { 'a', '\0', 'b' };
-    const char long_data[InlineCap + 1] = { 'a', '\0', 'b', [InlineCap] = 'q' };
+    const char long_data[InlineCap + 2] = { 'a', '\0', 'b', [InlineCap + 1] = 'q' };
     Mini__Str empty = Mini__StrMethods.MakeEmpty();
 
     if (!IsEmpty(&empty)) {
