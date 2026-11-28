@@ -3,7 +3,9 @@
 
 typedef Mini__Res(Mini__Str, Mini__MemAllocError) StrRes;
 
-enum { InlineCap = 16, PageSize = 4096, OutOfMemory = 12 };
+enum { InlineCap = 16, PageSize = 4096, OutOfMemory = 12, AddressSpaceLimit = 9 };
+
+static const char PreviousData[] = "previous destination";
 
 static bool IsEmpty(const Mini__Str *str) {
     return Mini__StrMethods.IsShort(str) && !Mini__StrMethods.IsLong(str) && str->len_ == 0;
@@ -177,6 +179,142 @@ static bool CheckCopyAndAcquireCases(void) {
         && CheckCopyAndAcquire(data, sizeof(data), InlineCap + 1);
 }
 
+static Mini__Str MakeStr(const char *data, Mini__USize len) {
+    const Mini__StrView view = Mini__StrViewMethods.Make(data, len);
+    const StrRes res = Mini__StrMethods.NewFromView(&view);
+    return Mini__ResMethods(Mini__Str, Mini__MemAllocError).Unwrap(&res);
+}
+
+static bool HasBytes(Mini__Str *str, const char *data, Mini__USize len) {
+    const char *ptr = Mini__StrMethods.Get(str, 0);
+    return str->len_ == len && Mini__MemComp(ptr, data, len) == Mini__CompOrder__Equal;
+}
+
+static bool CheckCopyAssignment(const char *data, Mini__USize len) {
+    Mini__Str src = MakeStr(data, len);
+    Mini__Str dst = MakeStr(PreviousData, sizeof(PreviousData) - 1);
+    const Mini__UPtr old_address = (Mini__UPtr) Mini__StrMethods.Get(&dst, 0);
+    const Mini__Opt(Mini__MemAllocError) opt = Mini__StrMethods.Copy(&dst, &src);
+    char *dst_ptr = Mini__StrMethods.Get(&dst, 0);
+
+    if (!Mini__OptMethods(Mini__MemAllocError).IsNone(&opt)
+        || ((Mini__UPtr) dst_ptr != old_address && !IsUnmapped(old_address))
+        || (len != 0 && dst_ptr == Mini__StrMethods.Get(&src, 0))
+        || !HasBytes(&dst, data, len)) {
+        return false;
+    }
+
+    if (len != 0) {
+        *dst_ptr = 'z';
+    }
+    Mini__StrMethods.Drop(&dst);
+    const bool valid = HasBytes(&src, data, len);
+    Mini__StrMethods.Drop(&src);
+    return valid;
+}
+
+static bool CheckAcquireAssignment(const char *data, Mini__USize src_len, Mini__USize len) {
+    Mini__Str src = MakeStr(data, src_len);
+    Mini__Str dst = MakeStr(PreviousData, sizeof(PreviousData) - 1);
+    // Keep spare capacity in the heap fixture to check that it transfers too.
+    src.len_ = len;
+    const bool is_long = Mini__StrMethods.IsLong(&src);
+    const Mini__USize cap = is_long ? src.long_str_.cap_ : 0;
+    const Mini__UPtr src_address = (Mini__UPtr) Mini__StrMethods.Get(&src, 0);
+    const Mini__UPtr old_address = (Mini__UPtr) Mini__StrMethods.Get(&dst, 0);
+
+    Mini__StrMethods.Acquire(&dst, &src);
+    if (!IsEmpty(&src) || !IsUnmapped(old_address) || dst.len_ != len) {
+        return false;
+    }
+    const Mini__UPtr dst_address = (Mini__UPtr) Mini__StrMethods.Get(&dst, 0);
+    if (is_long && (dst_address != src_address || dst.long_str_.cap_ != cap)) {
+        return false;
+    }
+
+    Mini__StrMethods.Drop(&src);
+    const bool valid = HasBytes(&dst, data, len);
+    Mini__StrMethods.Drop(&dst);
+    return valid && (!is_long || IsUnmapped(src_address));
+}
+
+static bool CheckSelfAssignment(const char *data, Mini__USize len) {
+    Mini__Str str = MakeStr(data, len);
+    const Mini__Opt(Mini__MemAllocError) opt = Mini__StrMethods.Copy(&str, &str);
+    const Mini__UPtr address = (Mini__UPtr) Mini__StrMethods.Get(&str, 0);
+    const bool is_long = len > InlineCap;
+
+    if (!Mini__OptMethods(Mini__MemAllocError).IsNone(&opt)
+        || (is_long && IsUnmapped(address))
+        || !HasBytes(&str, data, len)) {
+        return false;
+    }
+
+    Mini__StrMethods.Acquire(&str, &str);
+    const Mini__UPtr acquired_address = (Mini__UPtr) Mini__StrMethods.Get(&str, 0);
+    if (acquired_address
+        != address
+        || (is_long && IsUnmapped(address))
+        || !HasBytes(&str, data, len)) {
+        return false;
+    }
+
+    Mini__StrMethods.Drop(&str);
+    return true;
+}
+
+static bool GetOrSetAddressSpaceLimit(const Mini__U64 *limit, Mini__U64 *old_limit) {
+    const Mini__I64 status = Syscall6(
+        SyscallNumber__Prlimit64,
+        0,
+        AddressSpaceLimit,
+        (Mini__IPtr) limit,
+        (Mini__IPtr) old_limit,
+        0,
+        0
+    );
+    return status == 0;
+}
+
+static bool CheckCopyAllocationFailure(void) {
+    static const char data[PageSize + 1] = { 'a', '\0', 'b', [PageSize] = 'z' };
+    Mini__Str src = MakeStr(data, sizeof(data));
+    Mini__Str dst = MakeStr(PreviousData, sizeof(PreviousData) - 1);
+    const Mini__UPtr address = (Mini__UPtr) Mini__StrMethods.Get(&dst, 0);
+    Mini__U64 old_limit[2];
+    if (!GetOrSetAddressSpaceLimit(nullptr, old_limit)) {
+        return false;
+    }
+
+    // Lower the soft limit so the next allocation fails while existing mappings stay valid.
+    const Mini__U64 limit[2] = { 0, old_limit[1] };
+    if (!GetOrSetAddressSpaceLimit(limit, nullptr)) {
+        return false;
+    }
+    const Mini__Opt(Mini__MemAllocError) opt = Mini__StrMethods.Copy(&dst, &src);
+    if (!GetOrSetAddressSpaceLimit(old_limit, nullptr)) {
+        return false;
+    }
+
+    const Mini__MemAllocError *err = Mini__OptMethods(Mini__MemAllocError).GetSome(&opt);
+    const Mini__UPtr dst_address = (Mini__UPtr) Mini__StrMethods.Get(&dst, 0);
+    if (err
+        == nullptr
+        || *err
+        != Mini__MemAllocError__MapFailed
+        || dst_address
+        != address
+        || IsUnmapped(address)) {
+        return false;
+    }
+
+    const bool valid = HasBytes(&dst, PreviousData, sizeof(PreviousData) - 1)
+        && HasBytes(&src, data, sizeof(data));
+    Mini__StrMethods.Drop(&dst);
+    Mini__StrMethods.Drop(&src);
+    return valid;
+}
+
 int Main(void) {
     const char short_data[] = { 'a', '\0', 'b' };
     const char long_data[InlineCap + 2] = { 'a', '\0', 'b', [InlineCap + 1] = 'q' };
@@ -202,6 +340,23 @@ int Main(void) {
     }
     if (!CheckCopyAndAcquireCases()) {
         return 7;
+    }
+    if (!CheckCopyAssignment(short_data, 0)
+        || !CheckCopyAssignment(short_data, sizeof(short_data))
+        || !CheckCopyAssignment(long_data, sizeof(long_data))) {
+        return 8;
+    }
+    if (!CheckAcquireAssignment(short_data, 0, 0)
+        || !CheckAcquireAssignment(short_data, sizeof(short_data), sizeof(short_data))
+        || !CheckAcquireAssignment(long_data, sizeof(long_data), InlineCap + 1)) {
+        return 9;
+    }
+    if (!CheckSelfAssignment(short_data, sizeof(short_data))
+        || !CheckSelfAssignment(long_data, sizeof(long_data))) {
+        return 10;
+    }
+    if (!CheckCopyAllocationFailure()) {
+        return 11;
     }
 
     return 0;

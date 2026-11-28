@@ -378,6 +378,7 @@ typedef struct Mini__Str {
 } Mini__Str;
 
 Mini__DefineRes(Mini__Str, Mini__MemAllocError);
+Mini__DefineOpt(Mini__MemAllocError);
 
 /**
  * @brief Methods for Mini__Str.
@@ -395,13 +396,24 @@ Mini__DefineRes(Mini__Str, Mini__MemAllocError);
  * - `NewAcquire(other)` transfers ownership and resets `*other` to empty. It reuses the
  *   existing heap allocation and capacity for long strings. The operation is allocation-free.
  *   For inline strings, obtain pointers into the returned string's own storage.
+ * - `Copy(self, other)` replaces `*self` with an independent copy of the payload in `*other`,
+ *   including embedded NUL bytes. It returns `Mini__Opt(Mini__MemAllocError)` with `None` on
+ *   success or `Some(err)` on allocation failure. On success, it releases any old heap storage
+ *   owned by `self`. On failure, both strings retain their contents and storage. Self-copy
+ *   preserves the payload and may allocate a new buffer.
+ * - `Acquire(self, other)` releases any old heap storage owned by `self`, transfers ownership
+ *   from `*other`, and resets `*other` to empty. It requires no allocation and preserves the
+ *   source's heap buffer and capacity. Pointers into a heap source then refer to the buffer
+ *   owned by `self`. For an inline source, obtain pointers into the destination's storage.
+ *   Self-acquire preserves the string's contents and storage.
  * - `IsShort(self)` tests whether the string uses inline storage.
  * - `IsLong(self)` tests whether the string owns a heap allocation.
  * - `At(self, idx)` returns a `Mini__Opt(char)` with a copy of the byte at `idx`, or `None`
  *   if `idx` is out of range.
  * - `Get(self, idx)` returns a borrowed, writable `char *` to the byte at `idx`, or `nullptr`
- *   if `idx` is out of range. Use the pointer while the string's storage is valid and
- *   discard it after `Drop`.
+ *   if `idx` is out of range. Use the pointer while the string's storage is valid. Discard
+ *   pointers into the previous contents of `self` after a successful `Copy`, an `Acquire`
+ *   from a distinct string, or `Drop`.
  * - `Drop(self)` releases any heap allocation and resets the string to empty. It is safe
  *   to drop the same empty string again.
  *
@@ -494,6 +506,43 @@ Mini__DefineMethods(
             const Mini__Str self = *other;
             *other = Mini__StrMethods.MakeEmpty();
             return self;
+        }
+    ),
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        Mini__Opt(Mini__MemAllocError), Copy, (
+            Mini__Str *self,
+            const Mini__Str *other
+        ), {
+            Mini__Res(Mini__Str, Mini__MemAllocError) res = Mini__StrMethods.NewCopy(other);
+
+            if (Mini__ResMethods(Mini__Str, Mini__MemAllocError).IsErr(&res)) {
+                return Mini__OptMethods(Mini__MemAllocError).MakeSome(
+                    *Mini__ResMethods(Mini__Str, Mini__MemAllocError).GetErr(&res)
+                );
+            }
+
+            if (Mini__StrMethods.IsLong(self)) {
+                Mini__MemFree(self->long_str_.data_);
+            }
+
+            *self = *Mini__ResMethods(Mini__Str, Mini__MemAllocError).GetOk(&res);
+            return Mini__OptMethods(Mini__MemAllocError).MakeNone();
+        }
+    ),
+    (
+        ([[gnu::nonnull(1)]]),
+        void, Acquire, (Mini__Str *self, Mini__Str *other), {
+            if (self == other) {
+                return;
+            }
+
+            if (Mini__StrMethods.IsLong(self)) {
+                Mini__MemFree(self->long_str_.data_);
+            }
+
+            *self = *other;
+            *other = Mini__StrMethods.MakeEmpty();
         }
     ),
     (
