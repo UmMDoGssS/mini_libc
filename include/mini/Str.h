@@ -41,7 +41,7 @@ Mini__DefineMethods(
     (
         ([[nodiscard]]),
         Mini__Res(Mini__CStr, Mini__MemAllocError), New, (const char *src), {
-            Mini__USize len = Mini__MangleName_(Mini__CStrMethods, TrueLen)(src);
+            Mini__USize len = Mini__CStrMethods.TrueLen(src);
             Mini__MemAllocRes alloc_res = Mini__MemAllocFilled(1, len, src);
 
             if (Mini__ResMethods(Mini__MemPtr, Mini__MemAllocError).IsErr(&alloc_res)) {
@@ -78,13 +78,13 @@ Mini__DefineMethods(
                 return 0;
             }
 
-            return Mini__MangleName_(Mini__CStrMethods, Len)(self) + 1;
+            return Mini__CStrMethods.Len(self) + 1;
         }
     ),
     (
         ([[nodiscard]]),
         Mini__Opt(char), At, (const char *self, Mini__USize idx), {
-            if (idx >= Mini__MangleName_(Mini__CStrMethods, Len)(self)) {
+            if (idx >= Mini__CStrMethods.Len(self)) {
                 return Mini__OptMethods(char).MakeNone();
             }
 
@@ -94,7 +94,7 @@ Mini__DefineMethods(
     (
         ([[nodiscard]]),
         char *, Get, (char *self, Mini__USize idx), {
-            if (idx >= Mini__MangleName_(Mini__CStrMethods, Len)(self)) {
+            if (idx >= Mini__CStrMethods.Len(self)) {
                 return nullptr;
             }
 
@@ -216,7 +216,7 @@ Mini__DefineMethods(
     (
         ([[nodiscard, gnu::nonnull(1, 2)]]),
         bool, IsNeq, (const Mini__StrView *self, const Mini__StrView *other), {
-            return !Mini__MangleName_(Mini__StrViewMethods, IsEq)(self, other);
+            return !Mini__StrViewMethods.IsEq(self, other);
         }
     ),
     (
@@ -295,7 +295,7 @@ Mini__DefineMethods(
     (
         ([[nodiscard, gnu::nonnull(1, 2)]]),
         bool, Contains, (const Mini__StrView *self, const Mini__StrView *needle), {
-            const Mini__Opt(Mini__USize) opt = Mini__StrViewMethods__Find_(self, needle);
+            const Mini__Opt(Mini__USize) opt = Mini__StrViewMethods.Find(self, needle);
             return Mini__OptMethods(Mini__USize).IsSome(&opt);
         }
     ),
@@ -331,7 +331,7 @@ Mini__DefineMethods(
                 return Mini__OptMethods(Mini__StrView).MakeNone();
             }
 
-            return Mini__MangleName_(Mini__StrViewMethods, SubStr)(self, start, end - start);
+            return Mini__StrViewMethods.SubStr(self, start, end - start);
         }
     ),
     (
@@ -426,7 +426,7 @@ Mini__DefineMethods(
             Mini__USize len = Mini__CStrMethods.Len(c_str);
 
             if (len <= sizeof(Mini__Str__Long_)) {
-                Mini__Str self = Mini__MangleName_(Mini__StrMethods, MakeEmpty)();
+                Mini__Str self = Mini__StrMethods.MakeEmpty();
                 Mini__MemCopy(self.short_str_, c_str, len);
                 self.len_ = len;
                 return Mini__ResMethods(Mini__Str, Mini__MemAllocError).MakeOk(self);
@@ -455,7 +455,7 @@ Mini__DefineMethods(
             Mini__USize len = Mini__StrViewMethods.Len(view);
 
             if (len <= sizeof(Mini__Str__Long_)) {
-                Mini__Str self = Mini__MangleName_(Mini__StrMethods, MakeEmpty)();
+                Mini__Str self = Mini__StrMethods.MakeEmpty();
                 Mini__MemCopy(self.short_str_, view->data_, len);
                 self.len_ = len;
                 return Mini__ResMethods(Mini__Str, Mini__MemAllocError).MakeOk(self);
@@ -481,18 +481,18 @@ Mini__DefineMethods(
     (
         ([[nodiscard, gnu::nonnull(1)]]),
         Mini__Res(Mini__Str, Mini__MemAllocError), NewCopy, (const Mini__Str *other), {
-            const char *data = Mini__MangleName_(Mini__StrMethods, IsShort)(other)
+            const char *data = Mini__StrMethods.IsShort(other)
                 ? other->short_str_
                 : other->long_str_.data_;
             const Mini__StrView view = Mini__StrViewMethods.Make(data, other->len_);
-            return Mini__MangleName_(Mini__StrMethods, NewFromView)(&view);
+            return Mini__StrMethods.NewFromView(&view);
         }
     ),
     (
         ([[nodiscard, gnu::nonnull(1)]]),
         Mini__Str, NewAcquire, (Mini__Str *other), {
             const Mini__Str self = *other;
-            *other = Mini__MangleName_(Mini__StrMethods, MakeEmpty)();
+            *other = Mini__StrMethods.MakeEmpty();
             return self;
         }
     ),
@@ -515,7 +515,7 @@ Mini__DefineMethods(
                 return Mini__OptMethods(char).MakeNone();
             }
 
-            return Mini__MangleName_(Mini__StrMethods, IsShort)(self)
+            return Mini__StrMethods.IsShort(self)
                 ? Mini__OptMethods(char).MakeSome(self->short_str_[idx])
                 : Mini__OptMethods(char).MakeSome(self->long_str_.data_[idx]);
         }
@@ -527,7 +527,7 @@ Mini__DefineMethods(
                 return nullptr;
             }
 
-            return Mini__MangleName_(Mini__StrMethods, IsShort)(self)
+            return Mini__StrMethods.IsShort(self)
                 ? &self->short_str_[idx]
                 : &self->long_str_.data_[idx];
         }
@@ -535,11 +535,11 @@ Mini__DefineMethods(
     (
         ([[gnu::nonnull(1)]]),
         void, Drop, (Mini__Str *self), {
-            if (Mini__MangleName_(Mini__StrMethods, IsLong)(self)) {
+            if (Mini__StrMethods.IsLong(self)) {
                 Mini__MemFree(self->long_str_.data_);
             }
 
-            *self = Mini__MangleName_(Mini__StrMethods, MakeEmpty)();
+            *self = Mini__StrMethods.MakeEmpty();
         }
     )
 );

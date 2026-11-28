@@ -111,7 +111,7 @@ void Mini__Panic_(const char *loc, Mini__USize len);
         (                                                                                       \
             ([[nodiscard, gnu::nonnull(1)]]),                                                   \
             const T *, GetOk, (const Mini__Res(T, E) *self), {                                  \
-                return Mini__MangleName_(Mini__ResMethods(T, E), IsOk)(self)                    \
+                return Mini__ResMethods(T, E).IsOk(self)                                        \
                     ? &self->ok_                                                                \
                     : nullptr;                                                                  \
             }                                                                                   \
@@ -119,7 +119,7 @@ void Mini__Panic_(const char *loc, Mini__USize len);
         (                                                                                       \
             ([[nodiscard, gnu::nonnull(1)]]),                                                   \
             const E *, GetErr, (const Mini__Res(T, E) *self), {                                 \
-                return Mini__MangleName_(Mini__ResMethods(T, E), IsErr)(self)                   \
+                return Mini__ResMethods(T, E).IsErr(self)                                       \
                     ? &self->err_                                                               \
                     : nullptr;                                                                  \
             }                                                                                   \
@@ -127,7 +127,7 @@ void Mini__Panic_(const char *loc, Mini__USize len);
         (                                                                                       \
             ([[nodiscard, gnu::nonnull(1)]]),                                                   \
             T, Unwrap, (const Mini__Res(T, E) *self), {                                         \
-                if (Mini__MangleName_(Mini__ResMethods(T, E), IsErr)(self)) {                   \
+                if (Mini__ResMethods(T, E).IsErr(self)) {                                       \
                     Mini__Panic();                                                              \
                 }                                                                               \
                 return self->ok_;                                                               \
@@ -136,7 +136,7 @@ void Mini__Panic_(const char *loc, Mini__USize len);
         (                                                                                       \
             ([[nodiscard, gnu::nonnull(1)]]),                                                   \
             T, UnwrapOr, (const Mini__Res(T, E) *self, T val), {                                \
-                return Mini__MangleName_(Mini__ResMethods(T, E), IsOk)(self) ? self->ok_ : val; \
+                return Mini__ResMethods(T, E).IsOk(self) ? self->ok_ : val;                     \
             }                                                                                   \
         )                                                                                       \
     )
@@ -224,7 +224,7 @@ void Mini__Panic_(const char *loc, Mini__USize len);
         (                                                                                        \
             ([[nodiscard, gnu::nonnull(1)]]),                                                    \
             const T *, GetSome, (const Mini__Opt(T) *self), {                                    \
-                return Mini__MangleName_(Mini__OptMethods(T), IsSome)(self)                      \
+                return Mini__OptMethods(T).IsSome(self)                                          \
                     ? &self->some_                                                               \
                     : nullptr;                                                                   \
             }                                                                                    \
@@ -232,7 +232,7 @@ void Mini__Panic_(const char *loc, Mini__USize len);
         (                                                                                        \
             ([[nodiscard, gnu::nonnull(1)]]),                                                    \
             T, Unwrap, (const Mini__Opt(T) *self), {                                             \
-                if (!Mini__MangleName_(Mini__OptMethods(T), IsSome)(self)) {                     \
+                if (!Mini__OptMethods(T).IsSome(self)) {                                         \
                     Mini__Panic();                                                               \
                 }                                                                                \
                 return self->some_;                                                              \
@@ -241,7 +241,7 @@ void Mini__Panic_(const char *loc, Mini__USize len);
         (                                                                                        \
             ([[nodiscard, gnu::nonnull(1)]]),                                                    \
             T, UnwrapOr, (const Mini__Opt(T) *self, T val), {                                    \
-                return Mini__MangleName_(Mini__OptMethods(T), IsSome)(self) ? self->some_ : val; \
+                return Mini__OptMethods(T).IsSome(self) ? self->some_ : val;                     \
             }                                                                                    \
         )                                                                                        \
     )

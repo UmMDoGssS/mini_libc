@@ -119,8 +119,8 @@
  * Pass a parenthesized parameter list, using `(void)` for no parameters, and a braced function
  * body. Use a typedef for return types that need a complex declarator.
  *
- * Call methods as `Table.Name(...)`. All method functions are declared before any bodies, so
- * a body can call any method in the same table directly by its generated name `Table__Name_`.
+ * Call methods as `Table.Name(...)`, including from bodies in the same table.
+ * The table is declared before the method bodies and initialized after them.
  *
  * @code{.c}
  * Mini__DefineMethods(CounterMethods,
@@ -130,13 +130,14 @@
  * );
  * @endcode
  */
-#define Mini__DefineMethods(Table, ...)                               \
-    Mini__ForEach_(Mini__MakeMethodDeclaration_, Table, __VA_ARGS__)  \
-    Mini__ForEach_(Mini__MakeMethodDefinition_, Table, __VA_ARGS__)   \
-    [[maybe_unused]] static const struct {                            \
-        Mini__ForEach_(Mini__MakeMethodField_, Table, __VA_ARGS__)    \
-    } Table = {                                                       \
-        Mini__ForEach_(Mini__MakeMethodEntry_, Table, __VA_ARGS__)    \
+#define Mini__DefineMethods(Table, ...)                              \
+    Mini__ForEach_(Mini__MakeMethodDeclaration_, Table, __VA_ARGS__) \
+    [[maybe_unused]] static const struct {                           \
+        Mini__ForEach_(Mini__MakeMethodField_, Table, __VA_ARGS__)   \
+    } Table;                                                         \
+    Mini__ForEach_(Mini__MakeMethodDefinition_, Table, __VA_ARGS__)  \
+    static typeof(Table) Table = {                                   \
+        Mini__ForEach_(Mini__MakeMethodEntry_, Table, __VA_ARGS__)   \
     }
 
 #endif // Mini__MacrosH_

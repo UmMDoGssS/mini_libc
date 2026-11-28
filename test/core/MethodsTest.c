@@ -4,10 +4,10 @@
 DefineMethods(
     ParityMethods,
     ((), bool, IsEven, (unsigned int val), {
-        return val == 0 || ParityMethods__IsOdd_(val - 1);
+        return val == 0 || ParityMethods.IsOdd(val - 1);
     }),
     ((), bool, IsOdd, (unsigned int val), {
-        return val != 0 && ParityMethods__IsEven_(val - 1);
+        return val != 0 && ParityMethods.IsEven(val - 1);
     })
 );
 // clang-format on
