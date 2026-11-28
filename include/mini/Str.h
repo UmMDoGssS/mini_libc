@@ -390,6 +390,11 @@ Mini__DefineRes(Mini__Str, Mini__MemAllocError);
  *   to storage readable through that NUL.
  * - `NewFromView(view)` copies exactly the view's length, including any NUL bytes. Pass
  *   a non-null pointer to an initialized view. A zero-initialized view yields an empty string.
+ * - `NewCopy(other)` returns an independent copy of the payload. On success or failure,
+ *   `other` remains usable.
+ * - `NewAcquire(other)` transfers ownership and resets `*other` to empty. It reuses the
+ *   existing heap allocation and capacity for long strings. The operation is allocation-free.
+ *   For inline strings, obtain pointers into the returned string's own storage.
  * - `IsShort(self)` tests whether the string uses inline storage.
  * - `IsLong(self)` tests whether the string owns a heap allocation.
  * - `At(self, idx)` returns a `Mini__Opt(char)` with a copy of the byte at `idx`, or `None`
@@ -400,9 +405,9 @@ Mini__DefineRes(Mini__Str, Mini__MemAllocError);
  * - `Drop(self)` releases any heap allocation and resets the string to empty. It is safe
  *   to drop the same empty string again.
  *
- * The two copying constructors borrow their inputs for the call and return
+ * The copying constructors borrow their inputs for the call and return
  * `Mini__Res(Mini__Str, Mini__MemAllocError)` with an owned copy or an allocation error.
- * Pass a non-null pointer to an initialized string as `self`.
+ * Pass a non-null pointer to an initialized string as `self` or `other`.
  */
 Mini__DefineMethods(
     Mini__StrMethods,
@@ -471,6 +476,24 @@ Mini__DefineMethods(
                 .long_str_.cap_ = len,
                 .len_ = len,
             });
+        }
+    ),
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        Mini__Res(Mini__Str, Mini__MemAllocError), NewCopy, (const Mini__Str *other), {
+            const char *data = Mini__MangleName_(Mini__StrMethods, IsShort)(other)
+                ? other->short_str_
+                : other->long_str_.data_;
+            const Mini__StrView view = Mini__StrViewMethods.Make(data, other->len_);
+            return Mini__MangleName_(Mini__StrMethods, NewFromView)(&view);
+        }
+    ),
+    (
+        ([[nodiscard, gnu::nonnull(1)]]),
+        Mini__Str, NewAcquire, (Mini__Str *other), {
+            const Mini__Str self = *other;
+            *other = Mini__MangleName_(Mini__StrMethods, MakeEmpty)();
+            return self;
         }
     ),
     (

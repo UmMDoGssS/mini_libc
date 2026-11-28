@@ -129,6 +129,54 @@ static bool CheckOwnedIndexing(const char *src, Mini__USize len) {
     return valid;
 }
 
+static bool CheckCopyAndAcquire(const char *data, Mini__USize src_len, Mini__USize len) {
+    const Mini__StrView view = Mini__StrViewMethods.Make(data, src_len);
+    const StrRes res = Mini__StrMethods.NewFromView(&view);
+    const Mini__Str *value = Mini__ResMethods(Mini__Str, Mini__MemAllocError).GetOk(&res);
+    if (value == nullptr) {
+        return false;
+    }
+
+    Mini__Str src = *value;
+    // Let the heap fixture retain a byte of spare capacity.
+    src.len_ = len;
+    const bool is_long = Mini__StrMethods.IsLong(&src);
+    const char *original = is_long ? src.long_str_.data_ : src.short_str_;
+    const Mini__UPtr address = (Mini__UPtr) original;
+    const Mini__USize cap = is_long ? src.long_str_.cap_ : 0;
+    if (!CheckOwnedCopy(Mini__StrMethods.NewCopy(&src), original, len) || src.len_ != len) {
+        return false;
+    }
+
+    if (Mini__MemComp(original, data, len) != Mini__CompOrder__Equal) {
+        return false;
+    }
+
+    Mini__Str acquired = Mini__StrMethods.NewAcquire(&src);
+    if (!IsEmpty(&src) || acquired.len_ != len || Mini__StrMethods.IsLong(&acquired) != is_long) {
+        return false;
+    }
+
+    const char *acquired_data = is_long ? acquired.long_str_.data_ : acquired.short_str_;
+    if (is_long && ((Mini__UPtr) acquired_data != address || acquired.long_str_.cap_ != cap)) {
+        return false;
+    }
+
+    Mini__StrMethods.Drop(&src);
+    const bool matches = Mini__MemComp(acquired_data, data, len) == Mini__CompOrder__Equal;
+    Mini__StrMethods.Drop(&acquired);
+    return matches && IsEmpty(&acquired) && (!is_long || IsUnmapped(address));
+}
+
+static bool CheckCopyAndAcquireCases(void) {
+    const char data[InlineCap + 2] = { 'a', '\0', 'b', [InlineCap - 1] = 'x', [InlineCap] = 'y' };
+
+    return CheckCopyAndAcquire(data, 0, 0)
+        && CheckCopyAndAcquire(data, InlineCap, InlineCap)
+        && CheckCopyAndAcquire(data, InlineCap + 1, InlineCap + 1)
+        && CheckCopyAndAcquire(data, sizeof(data), InlineCap + 1);
+}
+
 int Main(void) {
     const char short_data[] = { 'a', '\0', 'b' };
     const char long_data[InlineCap + 2] = { 'a', '\0', 'b', [InlineCap + 1] = 'q' };
@@ -151,6 +199,9 @@ int Main(void) {
     }
     if (!CheckOutOfRange(&empty, 0)) {
         return 6;
+    }
+    if (!CheckCopyAndAcquireCases()) {
+        return 7;
     }
 
     return 0;
